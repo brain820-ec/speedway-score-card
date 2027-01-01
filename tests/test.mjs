@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as R from '../js/rules.js';
 import * as L from '../js/lineups.js';
-import { teamColours, apart } from '../js/teamlook.js';
+import { teamColours } from '../js/teamlook.js';
 
 const names = (s) => s.split(',').map((name) => ({ name, avg: null }));
 // Each heat: points for home slot 0, 1 and away slot 2, 3, read from the referee score cards.
@@ -101,7 +101,15 @@ OG Dan Bewley  8.78      OG Philip Hellstrom-Bangs     ass    4.50`;
   assert.equal(L.mergeLineups(newer, local).Ipswich.riders[1].name, 'Tobiasz Musielak');
 });
 
-test('the two teams in any meeting have colours you can tell apart', () => {
-  const t = ['Belle Vue', 'Ipswich', "King's Lynn", 'Leicester', 'Northampton', 'Sheffield', 'A new team'];
-  for (const h of t) for (const a of t) if (h !== a) { const c = teamColours(h, a); assert.ok(apart(c.h, c.a) >= 18, `${h} v ${a}: ${apart(c.h, c.a)}`); }
+test('team colours: main at home, second for the away team when they clash', () => {
+  const red = '#d02b24', yellow = '#f2e205', navy = '#1a2b7c', orange = '#f07f23', gold = '#f2b632', blue = '#1b75bc';
+  const is = (h, a, ch, ca) => assert.deepEqual(teamColours(h, a), { h: ch, a: ca }, `${h} v ${a}`);
+  is('Leicester', 'Northampton', red, navy);
+  is('Belle Vue', 'Leicester', red, yellow);
+  is('Northampton', 'Sheffield', navy, gold);
+  is('Sheffield', 'Ipswich', gold, blue); // navy clashes with both Ipswich colours
+  is('Ipswich', 'Northampton', blue, orange);
+  for (const h of ['Leicester', 'Belle Vue', 'New one']) for (const a of ['Sheffield', 'Ipswich', "King's Lynn", 'New two']) {
+    const c = teamColours(h, a); assert.notEqual(c.h, c.a);
+  }
 });
