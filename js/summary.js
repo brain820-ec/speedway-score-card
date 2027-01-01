@@ -77,7 +77,12 @@ export async function drawSummary(m) {
       text(`${r.no}`, left, y, { size: 26, color: MUTED });
       text(r.name, left + 34, y, { size: 29, w: top ? 600 : 400, max: 310 });
       text(r.points + (r.bonus ? `+${r.bonus}` : ''), right, y, { size: 40, w: 'head', align: 'right' });
-      text(r.rides.map((q) => q.mark).join('   '), left + 34, y + 33, { size: 24, color: MUTED, max: 410 });
+      text(r.rides.map((q) => q.mark).join('   '), left + 34, y + 33, { size: 24, color: MUTED, max: r.max ? 300 : 410 });
+      if (r.max) {
+        const w = r.max === 'Max' ? 64 : 108;
+        x.fillStyle = '#f2b632'; x.fillRect(right - w, y + 9, w, 32);
+        text(r.max, right - w / 2, y + 34, { size: 26, w: 'head', align: 'center' });
+      }
       x.fillStyle = '#e3e5e9'; if (i < 6) x.fillRect(left, y + 48, 460, 1);
     });
   });

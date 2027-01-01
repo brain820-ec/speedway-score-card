@@ -38,6 +38,9 @@ test('Leicester 50 Belle Vue 40, 6 April 2026, with a tactical substitute', () =
   assert.deepEqual(R.scoreAfter(m), { h: 50, a: 40 });
   assert.equal(line(m, 'h'), '6+1 7+2 8 8+3 9+2 6+4 6');
   assert.equal(R.aggregate(m), null);
+  assert.deepEqual(R.riderTotals(m, 'a').map((r) => r.max), ['', '', '', '', 'Paid max', '', '']); // Bewley 3 3 3 2* 3 3
+  m.heats[15].order = []; assert.equal(R.riderTotals(m, 'a')[4].max, ''); // not until the meeting is over
+  play(m, LEI);
   m.leg1 = { h: 33, a: 57 }; // Belle Vue won the first leg 57-33
   assert.deepEqual(R.aggregate(m), { h: 83, a: 97 }); // as printed on the referee's score card
   const g = R.gateStats(m);
@@ -48,6 +51,20 @@ test('Leicester 50 Belle Vue 40, 6 April 2026, with a tactical substitute', () =
   assert.deepEqual(R.warnings(m, 12), []);
   assert.deepEqual(R.starters(m, 1).map((r) => r.gate), [4, 2, 3, 1]);
   assert.deepEqual(R.starters(m, 14).map((r) => r.gate), [4, 2, 1, 3]);
+});
+
+test('a maximum is all wins, and needs every ride', () => {
+  const m = meeting('1,2,3,4,5,6,7', '1,2,3,4,5,6,7', '13');
+  m.heats[15] = { homeGates: '13', picks: [1, 3, 5, 3] };
+  // Heat by heat, the home rider given here wins: number 1 rides in heats 1, 6, 10, 13 and 15.
+  const slot = (n, no) => R.starters(m, n).find((r) => r.side === 'h' && r.no === no)?.slot;
+  for (let n = 1; n <= 15; n++) {
+    const first = slot(n, 1) ?? 0;
+    m.heats[n] = { ...m.heats[n], order: [first, ...[2, 3, 0, 1].filter((s) => s !== first)], out: {} };
+  }
+  assert.equal(R.riderTotals(m, 'h')[0].max, 'Max');
+  m.heats[13] = { order: [2, slot(13, 1), 3, slot(13, 5)], out: {} }; // 2nd behind an opponent: no bonus
+  assert.equal(R.riderTotals(m, 'h')[0].max, '');
 });
 
 test('every heat uses each gate once and every rider has four programmed rides', () => {

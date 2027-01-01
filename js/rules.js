@@ -86,6 +86,14 @@ export function mark(r) {
   return `${r.points}${r.bonus ? '*' : ''}`;
 }
 
+// A maximum is a win in every ride. A paid maximum also allows 2nds right behind a team-mate.
+// It takes at least four rides, and is only known once all 15 heats are done.
+function maximum(m, rides) {
+  if (rides.length < 4 || !rides.every((r) => r.points === 3 || (r.points === 2 && r.bonus))) return '';
+  for (let n = 1; n <= 15; n++) if (!isComplete(m, n)) return '';
+  return rides.every((r) => r.points === 3) ? 'Max' : 'Paid max';
+}
+
 export function riderTotals(m, side) {
   return m.riders[side].map((rider, i) => {
     const rides = [];
@@ -95,7 +103,7 @@ export function riderTotals(m, side) {
       }
     }
     return {
-      ...rider, no: i + 1, rides,
+      ...rider, no: i + 1, rides, max: maximum(m, rides),
       points: rides.reduce((t, r) => t + r.points, 0), bonus: rides.reduce((t, r) => t + r.bonus, 0),
     };
   });

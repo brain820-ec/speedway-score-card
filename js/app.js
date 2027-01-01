@@ -36,7 +36,7 @@ const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
 const logo = (t) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="">` : ''; };
 const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
-const APP_VERSION = '1.1.4'; // shown on the new meeting screen and in the menu
+const APP_VERSION = '1.2.0'; // shown on the new meeting screen and in the menu
 const versionLine = `<p class="small muted version">Version ${APP_VERSION}</p>`;
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
@@ -192,7 +192,7 @@ const shortName = (side, no) => {
 };
 function cardView() {
   const m = meeting, s = R.scoreAfter(m);
-  const table = (side, name, total) => `<table class="${side}"><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b></td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
+  const table = (side, name, total) => `<table class="${side}"><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b>${r.max ? `<div class="max">${r.max}</div>` : ''}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
   const cell = (rs, side) => rs.filter((r) => r.side === side).map((r) => `<div><span>${r.gate} ${r.no ? esc(shortName(side, r.no)) : ''}${r.sub ? ` (${r.sub})` : ''}</span><b>${R.mark(r)}</b></div>`).join('');
   const rows = [...Array(m.heats[R.SUPER] ? 16 : 15)].map((_, i) => {
     const n = i + 1, r = R.heatResult(m, n), t = R.scoreAfter(m, n), ok = R.isReady(m, n);

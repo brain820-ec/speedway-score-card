@@ -97,6 +97,7 @@ thead th { font-size: 19px; vertical-align: middle; } tbody th { font-weight: 50
 tbody td, tbody th { border-top: 1px solid var(--line); } tfoot td, tfoot th { border-top: 1px solid var(--edge); font-weight: 700; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .num b, tfoot .num { font: var(--head); font-size: 25px; }
+.max { width: max-content; margin: 2px 0 0 auto; padding: 1px 8px; background: #f2b632; color: #131313; font: var(--head); font-size: 16px; line-height: 1.25; }
 .gates th, .gates td { vertical-align: middle; } .gates thead th { font-size: 17px; }
 .heats { table-layout: fixed; font-size: 14px; } .heats th, .heats td { padding-inline: 4px; } .heats thead th { font-size: 17px; } .heats .num b { font-size: 19px; }
 .heats div { display: flex; justify-content: space-between; gap: 4px; } .heats div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
