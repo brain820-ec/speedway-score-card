@@ -66,7 +66,7 @@ function setupView() {
 ${d.home === d.away ? warnBox(['Choose two different teams.']) : ''}
 <h2>Riders</h2>
 ${seg('side', [['h', d.home], ['a', d.away]], setupSide)}
-<ol class="list">${list.map((r, i) => `<li><span class="no">${i + 1}</span><span class="grow">${esc(r.name)}${r.rs ? ' (RS)' : ''}${r.team !== (setupSide === 'h' ? d.home : d.away) ? ' <span class="muted small">guest</span>' : ''}</span><span class="small muted">${avg(r.avg)}</span><button type="button" class="link" data-act="rider" data-i="${i}" aria-label="Change number ${i + 1}, ${esc(r.name)}">Change</button></li>`).join('')}</ol>
+<ol class="list">${list.map((r, i) => `<li><span class="no">${i + 1}</span><span class="grow">${esc(r.name)}${r.rs ? ' <span class="muted small">rising star</span>' : ''}${r.team !== (setupSide === 'h' ? d.home : d.away) ? ' <span class="muted small">guest</span>' : ''}</span><span class="small muted">${avg(r.avg)}</span><button type="button" class="link" data-act="rider" data-i="${i}" aria-label="Change number ${i + 1}, ${esc(r.name)}">Change</button></li>`).join('')}</ol>
 ${warnBox(setupWarnings(d))}
 <section class="stack"><h2>Home gates in heat 1</h2>${seg('h1gates', [['13', '1 and 3'], ['24', '2 and 4']], d.homeGates)}
 <p class="small muted">This sets every gate for heats 1 to 14. Heat 15 is chosen later.</p></section>
@@ -110,7 +110,7 @@ function nominate(n, d) {
   const gates = d.homeGates === '24' ? [2, 4, 1, 3] : [1, 3, 2, 4];
   const row = (s) => {
     const side = R.sideOf(s), tot = R.riderTotals(meeting, side);
-    return `<div class="nomination"><span style="flex:none;width:54px;white-space:nowrap">${d.homeGates ? `Gate ${gates[s]}` : ''}</span><span class="hel s${s}">${COLOURS[s]}</span><select data-change="pickRider" data-slot="${s}" aria-label="${COLOURS[s]}, ${esc(teamName(side))}">${opt('', 'Choose rider', d.picks[s] === null)}${tot.map((r) => opt(r.no, `${r.no} ${surname(r.name)} (${r.points} pts)`, d.picks[s] === r.no)).join('')}</select></div>`;
+    return `<div class="nomination"><span style="flex:none;width:54px;white-space:nowrap">${d.homeGates ? `Gate ${gates[s]}` : ''}</span><span class="hel s${s}">${COLOURS[s]}</span><select data-change="pickRider" data-slot="${s}" aria-label="${COLOURS[s]}, ${esc(teamName(side))}">${opt('', 'Choose rider', d.picks[s] === null)}${tot.map((r) => opt(r.no, `${r.no} ${shortName(side, r.no)} (${r.points} pts)`, d.picks[s] === r.no)).join('')}</select></div>`;
   };
   const block = (side, slots) => `<section class="stack"><h2>${esc(teamName(side))}</h2>${slots.map(row).join('')}</section>`;
   return `<section class="stack"><h2>Home gates</h2>${seg('gates15', [['13', '1 and 3'], ['24', '2 and 4']], d.homeGates)}</section>
@@ -139,7 +139,7 @@ function score(n, d) {
   return `<p class="muted">${done ? 'Heat complete.' : 'Tap riders in the order they finish.'}</p>
 <div class="stack">${rows}</div>${warnBox(R.warnings(meeting, n))}
 ${next}
-<div class="two"><button type="button" class="btn" data-act="undo"${undo.length ? '' : ' disabled'}>Undo</button>
+<div class="two three"><button type="button" class="btn" data-act="undo"${undo.length ? '' : ' disabled'}>Undo</button>
 <button type="button" class="btn" data-act="clear"${d.order.length || Object.keys(d.out).length ? '' : ' disabled'}>Clear result</button>
 ${n < 15 ? '<button type="button" class="btn" data-act="swap">Swap rider</button>' : '<button type="button" class="btn" data-act="renominate">Change riders</button>'}</div>`;
 }
@@ -166,11 +166,16 @@ ${cur.sub ? `<button type="button" class="btn" data-act="unswap" data-slot="${st
   pool.length ? 'Make the swap' : null, () => editHeat((x) => { x.subs[st.slot] = { no: st.no, type: st.type }; }));
 }
 /* ---------- Score card ---------- */
-const surname = (s) => { const p = s.split(' '); return p.length > 1 ? p.slice(1).join(' ') : s; };
+const last = (s) => { const p = s.split(' '); return p.length > 1 ? p.slice(1).join(' ') : s; };
+// Surname, with a first initial when two riders in the team share it.
+const shortName = (side, no) => {
+  const { name } = rider(side, no), l = last(name);
+  return meeting.riders[side].filter((r) => last(r.name) === l).length > 1 && l !== name ? `${name[0]} ${l}` : l;
+};
 function cardView() {
   const m = meeting, s = R.scoreAfter(m);
   const table = (side, name, total) => `<table><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b></td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
-  const cell = (rs, side) => rs.filter((r) => r.side === side).map((r) => `<div><span>${r.gate} ${r.no ? esc(surname(rider(side, r.no).name)) : ''}${r.sub ? ` (${r.sub})` : ''}</span><b>${R.mark(r)}</b></div>`).join('');
+  const cell = (rs, side) => rs.filter((r) => r.side === side).map((r) => `<div><span>${r.gate} ${r.no ? esc(shortName(side, r.no)) : ''}${r.sub ? ` (${r.sub})` : ''}</span><b>${R.mark(r)}</b></div>`).join('');
   const rows = [...Array(m.heats[R.SUPER] ? 16 : 15)].map((_, i) => {
     const n = i + 1, r = R.heatResult(m, n), t = R.scoreAfter(m, n), ok = R.isReady(m, n);
     return `<tr><th scope="row">${n === 16 ? 'SH' : n}</th><td>${ok ? cell(r.riders, 'h') : ''}</td><td>${ok ? cell(r.riders, 'a') : ''}</td><td class="num"><b>${R.isComplete(m, n) ? (n === 16 ? `${r.h}–${r.a}` : `${t.h}–${t.a}`) : ''}</b></td></tr>`;
@@ -213,7 +218,7 @@ function teamsView() {
 <p class="small muted">Paste one team, several, or just the riders who changed. Anything you leave out stays as it is. Works with no signal, and only changes this phone.</p>
 <div id="pasteResult" class="stack">${pasteResult()}</div>
 <h2>Current line-ups</h2>
-${Object.entries(t).map(([name, { riders, local: l }]) => `<details><summary>${esc(name)}${l ? ' <span class="small muted">changed on this phone</span>' : ''}</summary><ol class="list">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<li><span class="no">${n}</span><span class="grow">${esc(riders[n].name)}${riders[n].rs ? ' (RS)' : ''}</span><span class="small muted" style="padding-right:12px">${avg(riders[n].avg)}</span></li>`).join('')}</ol>${l ? `<button type="button" class="link" data-act="resetTeam" data-v="${esc(name)}">Go back to the shared version</button>` : ''}</details>`).join('')}
+${Object.entries(t).map(([name, { riders, local: l }]) => `<details><summary>${esc(name)}${l ? ' <span class="small muted">changed on this phone</span>' : ''}</summary><ol class="list">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<li><span class="no">${n}</span><span class="grow">${esc(riders[n].name)}${riders[n].rs ? ' <span class="muted small">rising star</span>' : ''}</span><span class="small muted" style="padding-right:12px">${avg(riders[n].avg)}</span></li>`).join('')}</ol>${l ? `<button type="button" class="link" data-act="resetTeam" data-v="${esc(name)}">Go back to the shared version</button>` : ''}</details>`).join('')}
 <button type="button" class="btn" data-act="copy">Copy line-ups to share</button>
 <p class="small muted">A new line-up is used the next time you set up a meeting. It never changes one you have started.</p></main>`;
 }
