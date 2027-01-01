@@ -36,7 +36,7 @@ const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
 const logo = (t) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="">` : ''; };
 const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
-const APP_VERSION = '1.3.1'; // shown on the new meeting screen and in the menu
+const APP_VERSION = '1.3.2'; // shown on the new meeting screen and in the menu
 const versionLine = `<p class="small muted version">Version ${APP_VERSION}</p>`;
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
