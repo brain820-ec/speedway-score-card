@@ -29,4 +29,6 @@ There is no build step. Run it with `python3 -m http.server` and open http://loc
 - `js/summary.js`: the summary picture
 - `js/teamlook.js` and `logos/`: team colours and logos. The logos belong to the clubs
 
+The version number people see is `APP_VERSION` near the top of `js/app.js`. Change it by hand for each release.
+
 After changing app files, run `node tests/version.mjs --write` so phones notice the update, then `node --test tests/test.mjs`. The tests replay two real 2026 meetings.

@@ -36,6 +36,8 @@ const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
 const logo = (t, px) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="" width="${px}" height="${px}">` : ''; };
 const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
+const APP_VERSION = '1.0.0'; // shown on the new meeting screen and in the menu
+const versionLine = `<p class="small muted version">Version ${APP_VERSION}</p>`;
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
 
@@ -77,7 +79,7 @@ ${warnBox(setupWarnings(d))}</section>
 <section class="stack"><h2>Home gates in heat 1</h2>${seg('h1gates', [['13', '1 and 3'], ['24', '2 and 4']], d.homeGates)}
 <p class="small muted">This sets every gate for heats 1 to 14. Heat 15 is chosen later.</p></section>
 <button type="button" class="btn main" data-act="start"${canStart(d) ? '' : ' disabled'}>${editing ? 'Save changes' : 'Start meeting'}</button>
-${editing ? '<button type="button" class="btn" data-act="cancelEdit">Cancel</button>' : ''}
+${editing ? '<button type="button" class="btn" data-act="cancelEdit">Cancel</button>' : versionLine}
 </main>`;
 }
 function legView(d) {
@@ -223,7 +225,8 @@ const menuSheet = () => openSheet(`<h2>Menu</h2><div class="stack">
 <button type="button" class="btn" data-act="theme">Switch to ${isDark() ? 'light' : 'dark'} theme</button>
 ${meeting ? '<button type="button" class="btn" data-act="edit">Edit meeting</button>' : ''}
 <button type="button" class="btn" data-act="lineups">Team line-ups</button>
-${meeting ? '<button type="button" class="btn" data-act="new">New meeting</button>' : ''}</div>`);
+${meeting ? '<button type="button" class="btn" data-act="new">New meeting</button>' : ''}
+${versionLine}</div>`);
 
 /* ---------- Team line-ups ---------- */
 function pasteResult() {
