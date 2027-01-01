@@ -1,8 +1,8 @@
 // Keeps the whole app on the phone so it opens with no signal.
 // VERSION is worked out from the app files. Run "node tests/version.mjs --write" after changing any of them.
-const VERSION = '0c0b88ea03';
+const VERSION = 'eaf6b31a9c';
 const PREFIX = 'speedway-score-card-', CACHE = PREFIX + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/rules.js', 'js/lineups.js', 'js/summary.js', 'js/teamlook.js', 'icons/icon-192.png', 'icons/icon-512.png', 'logos/belle-vue.png', 'logos/ipswich.png', 'logos/kings-lynn.png', 'logos/leicester.png', 'logos/northampton.png', 'logos/sheffield.png', 'teams.txt'];
+const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/rules.js', 'js/lineups.js', 'js/summary.js', 'js/teamlook.js', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-ext-400-normal.woff2', 'fonts/barlow-latin-ext-600-normal.woff2', 'fonts/barlow-condensed-latin-800-italic.woff2', 'fonts/barlow-condensed-latin-ext-800-italic.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'logos/belle-vue.png', 'logos/ipswich.png', 'logos/kings-lynn.png', 'logos/leicester.png', 'logos/northampton.png', 'logos/sheffield.png', 'teams.txt'];
 
 const fill = async () => (await caches.open(CACHE)).addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
 

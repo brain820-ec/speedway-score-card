@@ -28,6 +28,7 @@ There is no build step. Run it with `python3 -m http.server` and open http://loc
 - `style.css`: every screen colour is in two lists at the top, one light and one dark
 - `js/summary.js`: the summary picture
 - `js/teamlook.js` and `logos/`: team colours and logos. The logos belong to the clubs
+- `fonts/`: Barlow and Barlow Condensed, free to use under the licence in `fonts/OFL.txt`
 
 The version number people see is `APP_VERSION` near the top of `js/app.js`. Change it by hand for each release.
 

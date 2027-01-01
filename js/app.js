@@ -1,7 +1,7 @@
 import * as R from './rules.js';
 import { parseLineups, sourceLabel, mergeLineups, previewPaste, toText } from './lineups.js';
 import { drawSummary, resultLine } from './summary.js';
-import { logoFor, teamColours, shade } from './teamlook.js';
+import { logoFor, teamColours, shade, textOn } from './teamlook.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -34,9 +34,9 @@ const rider = (side, no) => meeting.riders[side][no - 1];
 const heatName = (n) => (n === R.SUPER ? 'Super Heat' : `Heat ${n}`);
 const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button type="button" class="btn" data-act="${act}" data-v="${v}" aria-pressed="${v === on}">${esc(t)}</button>`).join('')}</div>`;
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
-const logo = (t, px) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="" width="${px}" height="${px}">` : ''; };
+const logo = (t) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="">` : ''; };
 const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
-const APP_VERSION = '1.0.0'; // shown on the new meeting screen and in the menu
+const APP_VERSION = '1.1.0'; // shown on the new meeting screen and in the menu
 const versionLine = `<p class="small muted version">Version ${APP_VERSION}</p>`;
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
@@ -111,7 +111,7 @@ const saveDraft = () => { if (!editing) save('draft', draft); render(); };
 function header(title, sub) {
   const s = R.scoreAfter(meeting), g = R.aggregate(meeting);
   return `<header class="top"><div class="row"><h1>${title}</h1><span class="small muted">${esc(sub)}</span>${menuButton}</div>
-<div class="score"><span class="team h">${logo(meeting.home, 36)}${esc(meeting.home)}</span><div><b aria-label="${s.h} to ${s.a}">${s.h} – ${s.a}</b>${g ? `<span class="small muted">Aggregate ${g.h} – ${g.a}</span>` : ''}</div><span class="team a">${logo(meeting.away, 36)}${esc(meeting.away)}</span></div></header>`;
+<div class="score"><span class="team h">${logo(meeting.home)}${esc(meeting.home)}</span><div><b aria-label="${s.h} to ${s.a}"><i class="h">${s.h}</i><i class="a">${s.a}</i></b>${g ? `<span class="agg">Aggregate ${g.h} – ${g.a}</span>` : ''}</div><span class="team a">${logo(meeting.away)}${esc(meeting.away)}</span></div></header>`;
 }
 function heatsView() {
   const m = meeting, n = m.cur, d = R.heatData(m, n), last = m.heats[R.SUPER] ? R.SUPER : 15;
@@ -140,7 +140,7 @@ function score(n, d) {
     const note = r.sub ? `${R.SUBS[r.sub]} for ${rider(r.side, r.programmed).name}` : '';
     const before = R.riderTotals(meeting, r.side)[r.no - 1].rides.filter((q) => q.heat < n), pts = before.reduce((t, q) => t + q.points, 0);
     return `<div class="rider"><button type="button" class="pick ${r.side}${set ? ' set' : ''}" data-act="finish" data-slot="${r.slot}">
-<span class="gate">Gate ${r.gate}<span class="hel s${r.slot}">${COLOURS[r.slot]}</span></span>
+<span class="gate s${r.slot}">Gate ${r.gate}<span class="hel">${COLOURS[r.slot]}</span></span>
 <span class="who"><b>${esc(p.name)}</b><span class="sr">${esc(teamName(r.side))}</span><span class="so-far">${before.length ? `${before.map((q) => `<i>${q.mark}</i>`).join('')}<span class="sr">so far,</span><span class="sum">= ${pts}</span>` : 'No rides yet'}</span>${note ? `<span class="small">${esc(note)}</span>` : ''}</span>
 <span class="res"><b>${r.out ? r.out : r.pos >= 0 ? PLACE[r.pos] : 'Tap'}</b><span class="small muted">${r.out ? R.OUT[r.out] : r.pos >= 0 ? `${r.points}${r.bonus ? '+1' : ''} pts` : ''}</span></span></button>
 <button type="button" class="out" data-act="out" data-slot="${r.slot}" aria-label="${r.out ? 'Put back' : 'Out:'} ${esc(p.name)}">${r.out ? 'Undo' : 'Out'}</button></div>`;
@@ -246,7 +246,7 @@ function teamsView() {
 <p class="small muted">Paste one team, several, or just the riders who changed. Anything you leave out stays as it is. Works with no signal, and only changes this phone.</p>
 <div id="pasteResult" class="stack">${pasteResult()}</div>
 <h2>Current line-ups</h2>
-${Object.entries(t).map(([name, { riders, local: l }]) => `<details><summary>${logo(name, 28)} ${esc(name)}${l ? ' <span class="small muted">changed on this phone</span>' : ''}</summary><ol class="list">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<li><span class="no">${n}</span><span class="grow">${esc(riders[n].name)}${riders[n].rs ? ' <span class="muted small">rising star</span>' : ''}</span><span class="small muted" style="padding-right:12px">${avg(riders[n].avg)}</span></li>`).join('')}</ol>${l ? `<button type="button" class="link" data-act="resetTeam" data-v="${esc(name)}">Go back to the shared version</button>` : ''}</details>`).join('')}
+${Object.entries(t).map(([name, { riders, local: l }]) => `<details><summary>${logo(name)} ${esc(name)}${l ? ' <span class="small muted">changed on this phone</span>' : ''}</summary><ol class="list">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<li><span class="no">${n}</span><span class="grow">${esc(riders[n].name)}${riders[n].rs ? ' <span class="muted small">rising star</span>' : ''}</span><span class="small muted" style="padding-right:12px">${avg(riders[n].avg)}</span></li>`).join('')}</ol>${l ? `<button type="button" class="link" data-act="resetTeam" data-v="${esc(name)}">Go back to the shared version</button>` : ''}</details>`).join('')}
 <button type="button" class="btn" data-act="copy">Copy line-ups to share</button>
 <p class="small muted">A new line-up is used the next time you set up a meeting. It never changes one you have started.</p></main>`;
 }
@@ -365,9 +365,11 @@ document.addEventListener('input', (e) => {
 
 function paint() {
   const root = document.documentElement.style;
-  document.querySelector('meta[name=theme-color]').content = isDark() ? '#1d2126' : '#ffffff';
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#1e1e1e' : '#ffffff';
   if (!meeting) return;
   const c = teamColours(meeting.home, meeting.away);
+  root.setProperty('--home-full', c.h); root.setProperty('--on-home', textOn(c.h));
+  root.setProperty('--away-full', c.a); root.setProperty('--on-away', textOn(c.a));
   root.setProperty('--home', shade(c.h, isDark())); root.setProperty('--away', shade(c.a, isDark()));
 }
 function render(top) {
@@ -386,6 +388,7 @@ function render(top) {
   }
 }
 
+history.scrollRestoration = 'manual'; // always open at the top, with the heat numbers in view
 render(true);
 fetchTeams(false);
 navigator.storage?.persist?.();

@@ -21,8 +21,12 @@ const hex = (v) => '#' + v.map((x) => Math.round(x).toString(16).padStart(2, '0'
 const mix = (a, b, part) => hex(rgb(a).map((x, i) => x * part + rgb(b)[i] * (1 - part)));
 const light = (c) => rgb(c).reduce((t, x, i) => t + x * [0.299, 0.587, 0.114][i], 0);
 
+// Black or white writing, whichever reads better on a full team colour.
+const lum = (c) => rgb(c).reduce((t, x, i) => t + ((x / 255 + 0.055) / 1.055) ** 2.4 * [0.2126, 0.7152, 0.0722][i], 0);
+export const textOn = (c) => (1.05 / (lum(c) + 0.05) >= 4.5 ? '#ffffff' : '#131313');
+
 // The pale shade behind a rider. Very dark colours are lifted first in the dark theme, or they would vanish.
-export const shade = (c, dark) => (dark ? mix(light(c) < 60 && !(rgb(c)[2] > 150) ? mix(c, '#ffffff', 0.75) : c, '#1d2126', 0.4) : mix(c, '#ffffff', 0.28));
+export const shade = (c, dark) => (dark ? mix(light(c) < 60 && !(rgb(c)[2] > 150) ? mix(c, '#ffffff', 0.75) : c, '#1e1e1e', 0.4) : mix(c, '#ffffff', 0.28));
 
 // Colours that are hard to tell apart once they are only a shade behind a name.
 const CLASH = ['red orange', 'orange yellow', 'orange gold', 'yellow gold', 'blue royal', 'blue navy', 'royal navy', 'navy black', 'royal purple'];
