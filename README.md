@@ -16,7 +16,7 @@ Ipswich
 
 The first line, starting with `#`, is shown in the app as the issue and date. You can change one team and leave the rest.
 
-To change one phone only, use Teams in the app and paste the same text. It can also read text copied from the green sheet PDF. A pasted team is used until that team changes in `teams.txt`.
+To change one phone only, use "Update line-ups" on the New meeting screen, or Menu > Team line-ups, and paste the same text. It can also read text copied from the green sheet PDF. A pasted team is used until that team changes in `teams.txt`.
 
 ## Change the app
 
@@ -25,6 +25,7 @@ There is no build step. Run it with `python3 -m http.server` and open http://loc
 - `js/rules.js`: heat table, gates, points and rule warnings
 - `js/lineups.js`: reads line-ups
 - `js/app.js`: the screens
+- `style.css`: every screen colour is in one list at the top, ready for a dark version
 - `js/summary.js`: the summary picture
 - `js/logos.js` and `logos/`: team logos, which belong to the clubs
 

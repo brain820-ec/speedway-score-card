@@ -16,7 +16,7 @@ const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 
 let meeting = load('meeting', null), draft = load('draft', null);
 let sharedText = load('shared', ''), local = load('local', {});
-let view = 'heats', undo = [], setupSide = 'h', paste = '', sheetState = null, editing = false;
+let view = 'heats', undo = [], setupSide = 'h', paste = '', sheetState = null, editing = false, lineups = false;
 const shared = () => parseLineups(sharedText);
 const teams = () => mergeLineups(shared(), local);
 
@@ -58,7 +58,7 @@ function setupWarnings(d) {
 }
 function setupView() {
   if (!draft) draft = freshDraft();
-  if (!draft) return '<main><h1>New meeting</h1><p>No line-ups yet. Open Teams to get or paste them.</p></main>';
+  if (!draft) return '<main><h1>New meeting</h1><p>No line-ups on this phone yet.</p><button type="button" class="btn main" data-act="lineups">Add line-ups</button></main>';
   const names = Object.keys(teams()), d = draft, list = d.riders[setupSide];
   const pick = (side, label, v) => `<label>${label}<select data-change="team" data-side="${side}"${editing ? ' disabled' : ''}>${[...new Set([...names, v])].map((t) => opt(t, t, t === v)).join('')}</select></label>`;
   return `<main style="padding-top: calc(18px + env(safe-area-inset-top))">
@@ -67,10 +67,11 @@ function setupView() {
 <label>Date<input type="date" data-change="date" value="${esc(d.date)}"></label>
 ${d.home === d.away ? warnBox(['Choose two different teams.']) : ''}
 ${legView(d)}
-<h2>Riders</h2>
+<section class="stack"><h2>Riders</h2>
+${editing ? '' : `<div class="source"><span class="small muted">${esc(sourceLabel(sharedText))}</span><button type="button" class="link" data-act="lineups">Update line-ups</button></div>`}
 ${seg('side', [['h', d.home], ['a', d.away]], setupSide)}
 <ol class="list">${list.map((r, i) => `<li><span class="no">${i + 1}</span><span class="grow">${esc(r.name)}${r.rs ? ' <span class="muted small">rising star</span>' : ''}${r.team !== (setupSide === 'h' ? d.home : d.away) ? ' <span class="muted small">guest</span>' : ''}</span><span class="small muted">${avg(r.avg)}</span><button type="button" class="link" data-act="rider" data-i="${i}" aria-label="Change number ${i + 1}, ${esc(r.name)}">Change</button></li>`).join('')}</ol>
-${warnBox(setupWarnings(d))}
+${warnBox(setupWarnings(d))}</section>
 <section class="stack"><h2>Home gates in heat 1</h2>${seg('h1gates', [['13', '1 and 3'], ['24', '2 and 4']], d.homeGates)}
 <p class="small muted">This sets every gate for heats 1 to 14. Heat 15 is chosen later.</p></section>
 <button type="button" class="btn main" data-act="start"${canStart(d) ? '' : ' disabled'}>${editing ? 'Save changes' : 'Start meeting'}</button>
@@ -105,7 +106,7 @@ const saveDraft = () => { if (!editing) save('draft', draft); render(); };
 /* ---------- Heats ---------- */
 function header(title, sub) {
   const s = R.scoreAfter(meeting), g = R.aggregate(meeting);
-  return `<header class="top"><div class="row"><h1>${title}</h1><span class="small muted">${esc(sub)}</span></div>
+  return `<header class="top"><div class="row"><h1>${title}</h1><span class="small muted">${esc(sub)}</span><button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button></div>
 <div class="score"><span class="team h">${logo(meeting.home, 36)}${esc(meeting.home)}</span><div><b aria-label="${s.h} to ${s.a}">${s.h} – ${s.a}</b>${g ? `<span class="small muted">Aggregate ${g.h} – ${g.a}</span>` : ''}</div><span class="team a">${logo(meeting.away, 36)}${esc(meeting.away)}</span></div></header>`;
 }
 function heatsView() {
@@ -200,7 +201,7 @@ ${table('h', m.home, s.h)}${table('a', m.away, s.a)}
 <table class="gates"><thead><tr><th scope="col">Gate</th>${['1st', '2nd', '3rd', '4th', 'Out', 'Points'].map((t) => `<th scope="col" class="num">${t}</th>`).join('')}</tr></thead><tbody>${R.gateStats(m).map((g) => `<tr><th scope="row">${g.gate}</th>${g.places.map((p) => `<td class="num">${p}</td>`).join('')}<td class="num">${g.rides - g.places.reduce((t, p) => t + p, 0)}</td><td class="num"><b>${g.points}</b></td></tr>`).join('')}</tbody></table>
 <table class="heats"><thead><tr><th scope="col" style="width:12%">Heat</th><th scope="col" style="width:35%">Gate, home</th><th scope="col" style="width:35%">Gate, away</th><th scope="col" class="num" style="width:18%">Score</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="small muted">* bonus point. F fell, R retired, X excluded. ${Object.entries(R.SUBS).map(([k, t]) => `${k} ${t.toLowerCase()}`).join(', ')}.</p>
-<div class="two"><button type="button" class="btn" data-act="edit">Edit meeting</button><button type="button" class="btn" data-act="new">New meeting</button></div></main>`;
+<button type="button" class="btn" data-act="new">New meeting</button></main>`;
 }
 async function summarySheet() {
   const blob = await drawSummary(meeting), url = URL.createObjectURL(blob), s = R.scoreAfter(meeting);
@@ -214,7 +215,14 @@ ${can ? '' : `<a class="btn main" style="text-align:center;text-decoration:none;
   });
 }
 
-/* ---------- Teams ---------- */
+/* ---------- Menu ---------- */
+// Everything that is not needed while racing. A light and dark switch belongs here too.
+const menuSheet = () => openSheet(`<h2>Menu</h2><div class="stack">
+<button type="button" class="btn" data-act="edit">Edit meeting</button>
+<button type="button" class="btn" data-act="lineups">Team line-ups</button>
+<button type="button" class="btn" data-act="new">New meeting</button></div>`);
+
+/* ---------- Team line-ups ---------- */
 function pasteResult() {
   if (!paste.trim()) return '';
   const p = previewPaste(paste, teams());
@@ -225,10 +233,9 @@ ${t.changes.map((c) => `<li><span class="no">${c.no}</span><span class="grow sma
 }
 function teamsView() {
   const t = teams();
-  return `<main style="padding-top: calc(18px + env(safe-area-inset-top))"><h1>Team line-ups</h1>
-<p class="muted">${esc(sourceLabel(sharedText) || 'No shared line-ups loaded yet')}</p>
-<button type="button" class="btn" data-act="fetch">Get the latest line-ups</button>
-<label for="paste" style="font-size:17px;font-weight:700;color:var(--ink)">Or paste line-ups here</label>
+  return `<main style="padding-top: calc(18px + env(safe-area-inset-top))"><div class="source"><h1>Team line-ups</h1><button type="button" class="link" data-act="back">${meeting ? 'Back to meeting' : 'Back'}</button></div>
+<div class="source"><span class="muted">${esc(sourceLabel(sharedText) || 'No shared line-ups loaded yet')}</span><button type="button" class="link" data-act="fetch">Check for updates</button></div>
+<label for="paste" style="font-size:17px;font-weight:700;color:var(--ink)">Paste line-ups</label>
 <textarea id="paste" rows="6" data-input="paste" spellcheck="false" placeholder="Ipswich&#10;1 Tobiasz Musielak 8.08&#10;2 Danny King 7.35">${esc(paste)}</textarea>
 <p class="small muted">Paste one team, several, or just the riders who changed. Anything you leave out stays as it is. Works with no signal, and only changes this phone.</p>
 <div id="pasteResult" class="stack">${pasteResult()}</div>
@@ -273,18 +280,21 @@ $('#sheet').addEventListener('click', (e) => { if (e.target === e.currentTarget)
 
 /* ---------- Actions ---------- */
 const acts = {
-  tab: (b) => { if (editing && b.v !== 'heats') { editing = false; draft = load('draft', null); } view = b.v; render(true); },
+  tab: (b) => { view = b.v; render(true); },
+  menu: menuSheet,
+  lineups: () => { closeSheet(); lineups = true; render(true); },
+  back: () => { lineups = false; paste = ''; render(true); },
   side: (b) => { setupSide = b.v; render(); },
   rider: (b) => riderSheet(+b.i),
   leg: (b) => { draft.leg1 = b.v === 'y' ? draft.leg1 || { h: null, a: null } : null; saveDraft(); },
   h1gates: (b) => { draft.homeGates = b.v; saveDraft(); },
   start: () => {
     const d = draft;
-    if (editing) { editing = false; draft = null; view = 'card'; change((m) => { m.riders = d.riders; m.homeGates = d.homeGates; m.date = d.date; m.leg1 = d.leg1; }); return; }
+    if (editing) { editing = false; draft = null; change((m) => { m.riders = d.riders; m.homeGates = d.homeGates; m.date = d.date; m.leg1 = d.leg1; }); scrollTo(0, 0); return; }
     meeting = R.newMeeting(d); undo = []; draft = null; save('draft', null); save('meeting', meeting); view = 'heats'; render(true);
   },
-  cancelEdit: () => { editing = false; draft = null; view = 'card'; render(true); },
-  edit: () => { editing = true; setupSide = 'h'; draft = structuredClone({ home: meeting.home, away: meeting.away, riders: meeting.riders, homeGates: meeting.homeGates, date: meeting.date, leg1: meeting.leg1 || null }); view = 'heats'; render(true); },
+  cancelEdit: () => { editing = false; draft = null; render(true); },
+  edit: () => { closeSheet(); editing = true; setupSide = 'h'; draft = structuredClone({ home: meeting.home, away: meeting.away, riders: meeting.riders, homeGates: meeting.homeGates, date: meeting.date, leg1: meeting.leg1 || null }); render(true); },
   new: () => openSheet('<h2>Start a new meeting?</h2><p>This clears the current score card. Save the summary picture first if you want to keep it.</p>', 'Clear and start new', () => {
     meeting = null; undo = []; draft = null; save('meeting', null); view = 'heats'; render(true);
   }),
@@ -348,8 +358,9 @@ document.addEventListener('input', (e) => {
 
 function render(top) {
   const y = scrollY, sx = $('.strip')?.scrollLeft;
-  $('#app').innerHTML = view === 'teams' ? teamsView() : !meeting || editing ? setupView() : view === 'card' ? cardView() : heatsView();
-  $('#nav').innerHTML = [['heats', meeting ? 'Heats' : 'New meeting'], ['card', 'Score card'], ['teams', 'Teams']]
+  $('#app').innerHTML = lineups ? teamsView() : !meeting || editing ? setupView() : view === 'card' ? cardView() : heatsView();
+  $('#nav').hidden = !meeting || editing || lineups;
+  $('#nav').innerHTML = [['heats', 'Heats'], ['card', 'Score card']]
     .map(([v, t]) => `<button type="button" data-act="tab" data-v="${v}" aria-current="${v === view}">${t}</button>`).join('');
   scrollTo(0, top ? 0 : y);
   const strip = $('.strip');
