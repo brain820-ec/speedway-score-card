@@ -123,7 +123,7 @@ function score(n, d) {
   const res = R.heatResult(meeting, n).riders.slice().sort((a, b) => a.gate - b.gate), done = R.isComplete(meeting, n);
   const rows = res.map((r) => {
     const set = r.pos >= 0 || r.out, p = rider(r.side, r.no);
-    const note = [r.sub && `${R.SUBS[r.sub]} for ${rider(r.side, r.programmed).name}`, r.double && 'Double points'].filter(Boolean).join('. ');
+    const note = r.sub ? `${R.SUBS[r.sub]} for ${rider(r.side, r.programmed).name}` : '';
     return `<div class="rider"><button type="button" class="pick${set ? ' set' : ''}" data-act="finish" data-slot="${r.slot}">
 <span class="gate">Gate ${r.gate}<span class="hel s${r.slot}">${COLOURS[r.slot]}</span></span>
 <span class="who"><b>${esc(p.name)}</b><span class="small muted">${r.no} ${esc(teamName(r.side))}${note ? `<br>${esc(note)}` : ''}</span></span>
@@ -141,8 +141,7 @@ function score(n, d) {
 ${next}
 <div class="two"><button type="button" class="btn" data-act="undo"${undo.length ? '' : ' disabled'}>Undo</button>
 <button type="button" class="btn" data-act="clear"${d.order.length || Object.keys(d.out).length ? '' : ' disabled'}>Clear result</button>
-${n < 15 ? '<button type="button" class="btn" data-act="swap">Swap rider</button>' : '<button type="button" class="btn" data-act="renominate">Change riders</button>'}
-${n <= 15 ? '<button type="button" class="btn" data-act="double">Double points</button>' : ''}</div>`;
+${n < 15 ? '<button type="button" class="btn" data-act="swap">Swap rider</button>' : '<button type="button" class="btn" data-act="renominate">Change riders</button>'}</div>`;
 }
 function outSheet(slot) {
   const r = R.starters(meeting, meeting.cur)[slot];
@@ -166,17 +165,11 @@ ${warnBox(R.warnings(trial, n))}
 ${cur.sub ? `<button type="button" class="btn" data-act="unswap" data-slot="${st.slot}">Put ${esc(rider(cur.side, cur.programmed).name)} back</button>` : ''}`,
   pool.length ? 'Make the swap' : null, () => editHeat((x) => { x.subs[st.slot] = { no: st.no, type: st.type }; }));
 }
-function doubleSheet() {
-  const d = R.heatData(meeting, meeting.cur);
-  openSheet(`<h2>Double points in ${heatName(meeting.cur).toLowerCase()}</h2><div class="stack">${R.starters(meeting, meeting.cur).map((r) => `<button type="button" class="btn" data-act="setDouble" data-v="${r.slot}" aria-pressed="${d.double === r.slot}">${esc(rider(r.side, r.no).name)}, ${esc(teamName(r.side))}</button>`).join('')}
-${d.double !== null ? '<button type="button" class="btn" data-act="setDouble" data-v="">Nobody</button>' : ''}</div>`);
-}
-
 /* ---------- Score card ---------- */
 const surname = (s) => { const p = s.split(' '); return p.length > 1 ? p.slice(1).join(' ') : s; };
 function cardView() {
   const m = meeting, s = R.scoreAfter(m);
-  const table = (side, name, total) => `<table><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark + (q.double ? ' (x2)' : '')).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b></td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
+  const table = (side, name, total) => `<table><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b></td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
   const cell = (rs, side) => rs.filter((r) => r.side === side).map((r) => `<div><span>${r.gate} ${r.no ? esc(surname(rider(side, r.no).name)) : ''}${r.sub ? ` (${r.sub})` : ''}</span><b>${R.mark(r)}</b></div>`).join('');
   const rows = [...Array(m.heats[R.SUPER] ? 16 : 15)].map((_, i) => {
     const n = i + 1, r = R.heatResult(m, n), t = R.scoreAfter(m, n), ok = R.isReady(m, n);
@@ -286,8 +279,6 @@ const acts = {
   clear: () => editHeat((d) => { d.order = []; d.out = {}; }),
   swap: () => swapSheet({ slot: 0, type: 'RS', no: null }),
   unswap: (b) => { closeSheet(); editHeat((d) => { delete d.subs[b.slot]; }); },
-  double: doubleSheet,
-  setDouble: (b) => { closeSheet(); editHeat((d) => { d.double = b.v === '' ? null : +b.v; }); },
   gates15: (b) => editHeat((d) => { d.homeGates = b.v; }),
   startHeat: () => editHeat((d) => { d.started = true; }),
   renominate: () => editHeat((d) => { d.started = false; }),

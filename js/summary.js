@@ -44,7 +44,7 @@ export function drawSummary(m) {
       text(`${r.no}`, left, y, { size: 26, color: MUTED });
       text(r.name, left + 34, y, { size: 28, w: top ? 700 : 500, max: 310 });
       text(r.points + (r.bonus ? `+${r.bonus}` : ''), right, y, { size: 32, w: 700, align: 'right' });
-      text(r.rides.map((q) => q.mark + (q.double ? ' (x2)' : '')).join('   '), left + 34, y + 33, { size: 24, color: MUTED, max: 410 });
+      text(r.rides.map((q) => q.mark).join('   '), left + 34, y + 33, { size: 24, color: MUTED, max: 410 });
       x.fillStyle = '#e3e5e9'; if (i < 6) x.fillRect(left, y + 48, 460, 1);
     });
   });

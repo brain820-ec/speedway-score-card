@@ -36,7 +36,7 @@ export function newMeeting({ home, away, riders, homeGates, date }) {
 }
 
 export const heatData = (m, n) =>
-  ({ order: [], out: {}, subs: {}, double: null, picks: [null, null, null, null], homeGates: null, ...(m.heats[n] || {}) });
+  ({ order: [], out: {}, subs: {}, picks: [null, null, null, null], homeGates: null, ...(m.heats[n] || {}) });
 
 // The four starters of a heat: who was programmed, who is riding, and from which gate.
 export function starters(m, n) {
@@ -63,12 +63,11 @@ export function heatResult(m, n) {
   const scale = n === SUPER ? [4, 3, 2, 0] : [3, 2, 1, 0];
   const res = starters(m, n).map((r) => {
     const pos = d.order.indexOf(r.slot);
-    const double = d.double === r.slot && n !== SUPER;
-    const base = pos >= 0 ? scale[pos] : 0;
+    const points = pos >= 0 ? scale[pos] : 0;
     // Bonus point: 2nd or 3rd, straight behind a team-mate.
     const ahead = pos > 0 ? d.order[pos - 1] : null;
     const bonus = n !== SUPER && (pos === 1 || pos === 2) && sideOf(ahead) === r.side ? 1 : 0;
-    return { ...r, pos, out: d.out[r.slot] || null, double, points: double ? base * 2 : base, bonus };
+    return { ...r, pos, out: d.out[r.slot] || null, points, bonus };
   });
   const sum = (side) => res.filter((r) => r.side === side).reduce((t, r) => t + r.points, 0);
   return { riders: res, h: sum('h'), a: sum('a') };
@@ -112,7 +111,7 @@ const ridden = (m, side, no) => riderTotals(m, side)[no - 1].rides.length;
 
 // Warnings for a heat as it stands. They never block anything.
 export function warnings(m, n) {
-  const d = heatData(m, n), out = [], rs = starters(m, n);
+  const out = [], rs = starters(m, n);
   const name = (side, no) => m.riders[side][no - 1]?.name;
   const team = (side) => (side === 'h' ? m.home : m.away);
   for (const side of ['h', 'a']) {
@@ -144,12 +143,6 @@ export function warnings(m, n) {
       const low = m.riders[side].filter((_, i) => ridden(m, side, i + 1) < 3).map((r) => r.name);
       if (low.length && isComplete(m, 14)) out.push(`${team(side)}: fewer than three rides before heat 15 for ${low.join(', ')}.`);
     }
-  }
-  if (d.double !== null) {
-    const side = sideOf(d.double);
-    let used = 0;
-    for (let k = 1; k <= 15; k++) { const x = heatData(m, k).double; if (x !== null && sideOf(x) === side) used++; }
-    if (used > 1) out.push(`${team(side)} has nominated double points more than once.`);
   }
   return [...new Set(out)];
 }

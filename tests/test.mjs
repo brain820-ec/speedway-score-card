@@ -51,15 +51,11 @@ test('every heat uses each gate once and every rider has four programmed rides',
   assert.deepEqual([...new Set(Object.values(c))], [4]);
 });
 
-test('double points, Super Heat and warnings', () => {
+test('Super Heat and warnings', () => {
   const m = meeting('1,2,3,4,5,6,7', '1,2,3,4,5,6,7', '13');
-  m.heats[1] = { order: [0, 1, 2, 3], double: 1 };
-  assert.deepEqual([R.heatResult(m, 1).h, R.heatResult(m, 1).a], [7, 1]);
-  m.heats[2] = { order: [0, 1, 2, 3], double: 0 };
-  assert.match(R.warnings(m, 2).join(), /double points more than once/);
   m.heats[16] = { homeGates: '13', picks: [1, 2, 1, 2], order: [0, 2, 3, 1] };
   assert.deepEqual([R.heatResult(m, 16).h, R.heatResult(m, 16).a], [4, 5]);
-  assert.equal(R.scoreAfter(m, 16).a, 2);
+  assert.equal(R.scoreAfter(m, 16).a, 0);
   m.heats[3] = { subs: { 0: { no: 1, type: 'TS' } } };
   assert.equal(R.warnings(m, 3).length, 2);
   m.heats[4] = { subs: { 0: { no: 4, type: 'RS' } } };
