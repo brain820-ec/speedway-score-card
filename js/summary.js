@@ -2,7 +2,7 @@
 import { riderTotals, scoreAfter, heatResult, isComplete, aggregate, gateStats, SUPER } from './rules.js';
 import { logoFor, teamColours, textOn } from './teamlook.js';
 
-const W = 1080, H = 1640, INK = '#131313', MUTED = '#555555';
+const W = 1080, H = 1730, INK = '#131313', MUTED = '#555555';
 
 const HEAD = (px) => `italic 800 ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
 
@@ -82,35 +82,46 @@ export async function drawSummary(m) {
     });
   });
 
-  text('Points from each gate', 60, 1052, { size: 36, w: 'head' });
-  const gates = gateStats(m), most = Math.max(1, ...gates.map((q) => q.points));
+  // One strip per gate, with a block for each place. Medal colours, so most people need no key.
+  text('Finishes from each gate', 60, 1052, { size: 36, w: 'head' });
+  const PLACES = [['1st', '#f2b632'], ['2nd', '#b4bac3'], ['3rd', '#c9854d'], ['4th', '#e6e7ea'], ['Out', '#ffffff']];
+  const block = (px, py, w, h, k) => {
+    x.fillStyle = PLACES[k][1]; x.fillRect(px, py, w, h);
+    if (k === 4) { x.strokeStyle = '#8a8a8a'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(px + 1, py + 1, w - 2, h - 2); x.setLineDash([]); }
+  };
+  PLACES.forEach(([name], k) => { const px = 560 + k * 96; block(px, 1028, 26, 26, k); text(name, px + 34, 1050, { size: 24 }); });
+  const gates = gateStats(m), unit1 = 710 / Math.max(1, ...gates.map((q) => q.rides));
   gates.forEach((q, i) => {
-    const left = 60 + i * 245;
-    text(`Gate ${q.gate}`, left, 1098, { size: 26, color: MUTED });
-    text(`${q.points}`, left + 225, 1100, { size: 42, w: 'head', align: 'right' });
-    x.fillStyle = '#e3e5e9'; x.fillRect(left, 1114, 225, 14);
-    x.fillStyle = INK; x.fillRect(left, 1114, 225 * q.points / most, 14);
-    text(`${q.places[0]} ${q.places[0] === 1 ? 'win' : 'wins'}`, left, 1160, { size: 24, color: MUTED });
+    const y = 1076 + i * 50;
+    let px = 160;
+    text(`Gate ${q.gate}`, 60, y + 29, { size: 26 });
+    [...q.places, q.rides - q.places.reduce((t, n) => t + n, 0)].forEach((n, k) => {
+      if (!n) return;
+      block(px, y, unit1 * n - 3, 40, k);
+      text(`${n}`, px + (unit1 * n - 3) / 2, y + 29, { size: 26, w: 600, align: 'center' });
+      px += unit1 * n;
+    });
+    text(`${q.points} pts`, 1020, y + 32, { size: 36, w: 'head', align: 'right' });
   });
 
   // Lead after each heat: bars up for home, down for away.
-  const base = 1400, span = 960 / 15;
+  const base = 1490, span = 960 / 15;
   const leads = [...Array(15)].map((_, i) => { const q = scoreAfter(m, i + 1); return isComplete(m, i + 1) ? q.h - q.a : null; });
   const unit = 76 / Math.max(6, ...leads.map((l) => Math.abs(l || 0)));
-  text('Lead after each heat', 60, 1250, { size: 36, w: 'head' });
+  text('Lead after each heat', 60, 1340, { size: 36, w: 'head' });
   [[m.home, team.h, 560], [m.away, team.a, 800]].forEach(([name, color, left]) => {
-    x.fillStyle = color; x.fillRect(left, 1228, 26, 26);
-    text(name, left + 38, 1250, { size: 26, max: 180 });
+    x.fillStyle = color; x.fillRect(left, 1318, 26, 26);
+    text(name, left + 38, 1340, { size: 26, max: 180 });
   });
   leads.forEach((l, i) => {
     const cx = 60 + span * i + span / 2;
-    text(`${i + 1}`, cx, 1532, { size: 22, color: MUTED, align: 'center' });
+    text(`${i + 1}`, cx, 1622, { size: 22, color: MUTED, align: 'center' });
     if (l === null) return;
     x.fillStyle = l >= 0 ? team.h : team.a;
     if (l) x.fillRect(cx - 21, l > 0 ? base - l * unit : base, 42, Math.abs(l) * unit);
     text(`${Math.abs(l)}`, cx, l >= 0 ? base - l * unit - 8 : base - l * unit + 24, { size: 22, w: 600, align: 'center' });
   });
   x.fillStyle = INK; x.fillRect(60, base - 1, 960, 2);
-  text('* bonus point   F fell   R retired   X excluded', W / 2, 1600, { size: 22, color: MUTED, align: 'center' });
+  text('* bonus point   F fell   R retired   X excluded', W / 2, 1690, { size: 22, color: MUTED, align: 'center' });
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
