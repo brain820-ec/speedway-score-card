@@ -2,7 +2,7 @@
 import { riderTotals, scoreAfter, heatResult, isComplete, aggregate, gateStats, SUPER } from './rules.js';
 import { logoFor, teamColours, textOn } from './teamlook.js';
 
-const W = 1080, H = 1730, INK = '#131313', MUTED = '#555555';
+const W = 1080, H = 1700, INK = '#131313', MUTED = '#555555';
 
 const HEAD = (px) => `italic 800 ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
 
@@ -82,6 +82,9 @@ export async function drawSummary(m) {
     });
   });
 
+  text('* bonus point   F fell   R retired   X excluded', W / 2, 1006, { size: 22, color: MUTED, align: 'center' });
+  x.translate(0, 36); // everything below sits under that key
+
   // One strip per gate, with a block for each place. Medal colours, so most people need no key.
   text('Finishes from each gate', 60, 1052, { size: 36, w: 'head' });
   const PLACES = [['1st', '#f2b632'], ['2nd', '#b4bac3'], ['3rd', '#c9854d'], ['4th', '#e6e7ea'], ['Out', '#ffffff']];
@@ -122,6 +125,5 @@ export async function drawSummary(m) {
     text(`${Math.abs(l)}`, cx, l >= 0 ? base - l * unit - 8 : base - l * unit + 24, { size: 22, w: 600, align: 'center' });
   });
   x.fillStyle = INK; x.fillRect(60, base - 1, 960, 2);
-  text('* bonus point   F fell   R retired   X excluded', W / 2, 1690, { size: 22, color: MUTED, align: 'center' });
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
