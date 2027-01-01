@@ -25,8 +25,8 @@ There is no build step. Run it with `python3 -m http.server` and open http://loc
 - `js/rules.js`: heat table, gates, points and rule warnings
 - `js/lineups.js`: reads line-ups
 - `js/app.js`: the screens
-- `style.css`: every screen colour is in one list at the top, ready for a dark version
+- `style.css`: every screen colour is in two lists at the top, one light and one dark
 - `js/summary.js`: the summary picture
-- `js/logos.js` and `logos/`: team logos, which belong to the clubs
+- `js/teamlook.js` and `logos/`: team colours and logos. The logos belong to the clubs
 
 After changing app files, run `node tests/version.mjs --write` so phones notice the update, then `node --test tests/test.mjs`. The tests replay two real 2026 meetings.

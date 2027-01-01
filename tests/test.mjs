@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as R from '../js/rules.js';
 import * as L from '../js/lineups.js';
+import { teamColours, apart } from '../js/teamlook.js';
 
 const names = (s) => s.split(',').map((name) => ({ name, avg: null }));
 // Each heat: points for home slot 0, 1 and away slot 2, 3, read from the referee score cards.
@@ -98,4 +99,9 @@ OG Dan Bewley  8.78      OG Philip Hellstrom-Bangs     ass    4.50`;
   assert.equal(L.mergeLineups(shared, local).Ipswich.riders[1].name, 'X');
   const newer = { ...shared, Ipswich: { ...shared.Ipswich, 2: { name: 'Y', avg: 2, rs: false } } };
   assert.equal(L.mergeLineups(newer, local).Ipswich.riders[1].name, 'Tobiasz Musielak');
+});
+
+test('the two teams in any meeting have colours you can tell apart', () => {
+  const t = ['Belle Vue', 'Ipswich', "King's Lynn", 'Leicester', 'Northampton', 'Sheffield', 'A new team'];
+  for (const h of t) for (const a of t) if (h !== a) { const c = teamColours(h, a); assert.ok(apart(c.h, c.a) >= 18, `${h} v ${a}: ${apart(c.h, c.a)}`); }
 });

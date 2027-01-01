@@ -1,14 +1,21 @@
-/* Every screen colour is here. For a dark theme, give the same names new values under
-   :root[data-theme="dark"]. Helmet colours are further down and stay the same in both.
-   The summary picture sets its own colours in js/summary.js. */
+/* Every screen colour is here, once for light and once for dark. Helmet colours are further down
+   and stay the same in both. Team colours (--home, --away) are set for each meeting from
+   js/teamlook.js. The summary picture is always light and sets its own colours in js/summary.js. */
 :root {
   color-scheme: light;
   --bg: #f4f5f7; --card: #fff; --ink: #1b1d21; --muted: #5b616b; --line: #d9dce1; --edge: #aab0ba;
   --main: #1f4fa3; --on-main: #fff; --link: #1f4fa3; --focus: #f0a500;
   --done: #dfe7f5; --done-edge: #b6c6e6;
-  --home: #e1eafa; --away: #fde9d3;
   --warn-bg: #fff4d6; --warn-ink: #6b4a00;
   --toast: #1b1d21; --on-toast: #fff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121417; --card: #1d2126; --ink: #eef0f3; --muted: #a7aeb9; --line: #333941; --edge: #5a626e;
+  --main: #3b6fd4; --on-main: #fff; --link: #8fb4ff; --focus: #f0a500;
+  --done: #26344f; --done-edge: #3d5485;
+  --warn-bg: #453a14; --warn-ink: #ffe49a;
+  --toast: #eef0f3; --on-toast: #1b1d21;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -45,15 +52,16 @@ textarea { padding: 10px 12px; resize: vertical; }
 .team.h, .pick.h { background: var(--home); } .team.a, .pick.a { background: var(--away); }
 table.h thead th { background: var(--home); color: var(--ink); } table.a thead th { background: var(--away); color: var(--ink); }
 .logo { object-fit: contain; vertical-align: middle; }
+[data-theme="dark"] .logo { background: #fff; border-radius: 8px; padding: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.so-far { display: block; margin-top: 2px; font-size: 15px; font-variant-numeric: tabular-nums; } .so-far i { font-style: normal; margin-right: 9px; }
+.so-far { display: block; margin-top: 2px; font-size: 15px; font-variant-numeric: tabular-nums; } .so-far i { font-style: normal; margin-right: 8px; } .sum { white-space: nowrap; }
 .strip { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 0; scrollbar-width: none; }
 .strip button { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card); font-weight: 600; }
 .strip button.done { background: var(--done); border-color: var(--done-edge); }
 .strip button[aria-current=true] { background: var(--main); border-color: var(--main); color: var(--on-main); }
 .rider { display: flex; gap: 8px; }
 .pick { flex: 1; min-width: 0; min-height: 78px; padding: 8px 12px; border-radius: 10px; background: var(--card); border: 2px solid var(--edge); display: flex; align-items: center; gap: 12px; text-align: left; }
-.pick.set { border-color: var(--main); }
+.pick.set { border-color: var(--ink); } .pick .muted { color: inherit; }
 .pick .who { flex: 1; min-width: 0; } .pick .who b { display: block; font-size: 17px; overflow-wrap: anywhere; }
 .pick .res { flex: none; min-width: 46px; text-align: right; } .pick .res b { display: block; font-size: 20px; }
 .gate { flex: none; width: 54px; text-align: center; font-size: 13px; }

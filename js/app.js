@@ -1,7 +1,7 @@
 import * as R from './rules.js';
 import { parseLineups, sourceLabel, mergeLineups, previewPaste, toText } from './lineups.js';
 import { drawSummary, resultLine } from './summary.js';
-import { logoFor } from './logos.js';
+import { logoFor, teamColours, shade } from './teamlook.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -35,6 +35,8 @@ const heatName = (n) => (n === R.SUPER ? 'Super Heat' : `Heat ${n}`);
 const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button type="button" class="btn" data-act="${act}" data-v="${v}" aria-pressed="${v === on}">${esc(t)}</button>`).join('')}</div>`;
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
 const logo = (t, px) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="" width="${px}" height="${px}">` : ''; };
+const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
+const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
 
 /* ---------- Set up a meeting ---------- */
@@ -62,7 +64,7 @@ function setupView() {
   const names = Object.keys(teams()), d = draft, list = d.riders[setupSide];
   const pick = (side, label, v) => `<label>${label}<select data-change="team" data-side="${side}"${editing ? ' disabled' : ''}>${[...new Set([...names, v])].map((t) => opt(t, t, t === v)).join('')}</select></label>`;
   return `<main style="padding-top: calc(18px + env(safe-area-inset-top))">
-<h1>${editing ? 'Edit meeting' : 'New meeting'}</h1>
+<div class="source"><h1>${editing ? 'Edit meeting' : 'New meeting'}</h1>${editing ? '' : menuButton}</div>
 <div class="two">${pick('h', 'Home', d.home)}${pick('a', 'Away', d.away)}</div>
 <label>Date<input type="date" data-change="date" value="${esc(d.date)}"></label>
 ${d.home === d.away ? warnBox(['Choose two different teams.']) : ''}
@@ -106,7 +108,7 @@ const saveDraft = () => { if (!editing) save('draft', draft); render(); };
 /* ---------- Heats ---------- */
 function header(title, sub) {
   const s = R.scoreAfter(meeting), g = R.aggregate(meeting);
-  return `<header class="top"><div class="row"><h1>${title}</h1><span class="small muted">${esc(sub)}</span><button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button></div>
+  return `<header class="top"><div class="row"><h1>${title}</h1><span class="small muted">${esc(sub)}</span>${menuButton}</div>
 <div class="score"><span class="team h">${logo(meeting.home, 36)}${esc(meeting.home)}</span><div><b aria-label="${s.h} to ${s.a}">${s.h} – ${s.a}</b>${g ? `<span class="small muted">Aggregate ${g.h} – ${g.a}</span>` : ''}</div><span class="team a">${logo(meeting.away, 36)}${esc(meeting.away)}</span></div></header>`;
 }
 function heatsView() {
@@ -137,7 +139,7 @@ function score(n, d) {
     const before = R.riderTotals(meeting, r.side)[r.no - 1].rides.filter((q) => q.heat < n), pts = before.reduce((t, q) => t + q.points, 0);
     return `<div class="rider"><button type="button" class="pick ${r.side}${set ? ' set' : ''}" data-act="finish" data-slot="${r.slot}">
 <span class="gate">Gate ${r.gate}<span class="hel s${r.slot}">${COLOURS[r.slot]}</span></span>
-<span class="who"><b>${esc(p.name)}</b><span class="sr">${esc(teamName(r.side))}</span><span class="so-far">${before.length ? `${before.map((q) => `<i>${q.mark}</i>`).join('')}<span class="sr">so far,</span> = ${pts}` : 'No rides yet'}</span>${note ? `<span class="small">${esc(note)}</span>` : ''}</span>
+<span class="who"><b>${esc(p.name)}</b><span class="sr">${esc(teamName(r.side))}</span><span class="so-far">${before.length ? `${before.map((q) => `<i>${q.mark}</i>`).join('')}<span class="sr">so far,</span><span class="sum">= ${pts}</span>` : 'No rides yet'}</span>${note ? `<span class="small">${esc(note)}</span>` : ''}</span>
 <span class="res"><b>${r.out ? r.out : r.pos >= 0 ? PLACE[r.pos] : 'Tap'}</b><span class="small muted">${r.out ? R.OUT[r.out] : r.pos >= 0 ? `${r.points}${r.bonus ? '+1' : ''} pts` : ''}</span></span></button>
 <button type="button" class="out" data-act="out" data-slot="${r.slot}" aria-label="${r.out ? 'Put back' : 'Out:'} ${esc(p.name)}">${r.out ? 'Undo' : 'Out'}</button></div>`;
   }).join('');
@@ -216,11 +218,12 @@ ${can ? '' : `<a class="btn main" style="text-align:center;text-decoration:none;
 }
 
 /* ---------- Menu ---------- */
-// Everything that is not needed while racing. A light and dark switch belongs here too.
+// Everything that is not needed while racing.
 const menuSheet = () => openSheet(`<h2>Menu</h2><div class="stack">
-<button type="button" class="btn" data-act="edit">Edit meeting</button>
+<button type="button" class="btn" data-act="theme">Switch to ${isDark() ? 'light' : 'dark'} theme</button>
+${meeting ? '<button type="button" class="btn" data-act="edit">Edit meeting</button>' : ''}
 <button type="button" class="btn" data-act="lineups">Team line-ups</button>
-<button type="button" class="btn" data-act="new">New meeting</button></div>`);
+${meeting ? '<button type="button" class="btn" data-act="new">New meeting</button>' : ''}</div>`);
 
 /* ---------- Team line-ups ---------- */
 function pasteResult() {
@@ -282,6 +285,7 @@ $('#sheet').addEventListener('click', (e) => { if (e.target === e.currentTarget)
 const acts = {
   tab: (b) => { view = b.v; render(true); },
   menu: menuSheet,
+  theme: () => { const t = isDark() ? 'light' : 'dark'; save('theme', t); document.documentElement.dataset.theme = t; closeSheet(); render(); },
   lineups: () => { closeSheet(); lineups = true; render(true); },
   back: () => { lineups = false; paste = ''; render(true); },
   side: (b) => { setupSide = b.v; render(); },
@@ -356,7 +360,15 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'paste') { paste = e.target.value; $('#pasteResult').innerHTML = pasteResult(); }
 });
 
+function paint() {
+  const root = document.documentElement.style;
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#1d2126' : '#ffffff';
+  if (!meeting) return;
+  const c = teamColours(meeting.home, meeting.away);
+  root.setProperty('--home', shade(c.h, isDark())); root.setProperty('--away', shade(c.a, isDark()));
+}
 function render(top) {
+  paint();
   const y = scrollY, sx = $('.strip')?.scrollLeft;
   $('#app').innerHTML = lineups ? teamsView() : !meeting || editing ? setupView() : view === 'card' ? cardView() : heatsView();
   $('#nav').hidden = !meeting || editing || lineups;

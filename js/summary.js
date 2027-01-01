@@ -1,8 +1,8 @@
 // Draws the one-screen meeting summary and returns it as a PNG.
 import { riderTotals, scoreAfter, heatResult, isComplete, aggregate, gateStats, SUPER } from './rules.js';
-import { logoFor } from './logos.js';
+import { logoFor, teamColours } from './teamlook.js';
 
-const W = 1080, H = 1640, INK = '#1b1d21', MUTED = '#5b616b', HOME = '#1f4fa3', AWAY = '#b4530f';
+const W = 1080, H = 1640, INK = '#1b1d21', MUTED = '#5b616b';
 
 export function resultLine(m) {
   const s = scoreAfter(m);
@@ -42,22 +42,22 @@ export async function drawSummary(m) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
   const date = new Date(m.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   text(date, W / 2, 78, { size: 30, color: MUTED, align: 'center' });
-  const g = aggregate(m);
-  [[m.home, 190, HOME], [m.away, W - 190, AWAY]].forEach(([name, cx, color], k) => {
+  const g = aggregate(m), team = teamColours(m.home, m.away);
+  [[m.home, 190], [m.away, W - 190]].forEach(([name, cx], k) => {
     const i = logos[k];
     if (i) {
       const f = Math.min(230 / i.naturalWidth, 130 / i.naturalHeight), w = i.naturalWidth * f, h = i.naturalHeight * f;
       x.drawImage(i, cx - w / 2, 172 - h / 2, w, h);
     }
-    text(name, cx, i ? 285 : 200, { size: i ? 38 : 46, w: 700, color, align: 'center', max: 260 });
+    text(name, cx, i ? 285 : 200, { size: i ? 38 : 46, w: 700, align: 'center', max: 260 });
   });
   text(`${s.h} – ${s.a}`, W / 2, 205, { size: 96, w: 800, align: 'center', max: 400 });
   if (g) text(`Aggregate ${g.h} – ${g.a}`, W / 2, 262, { size: 32, w: 600, color: MUTED, align: 'center' });
   text(resultLine(m), W / 2, 345, { size: 32, w: 600, align: 'center', max: W - 120 });
 
-  [['h', 60, HOME], ['a', 560, AWAY]].forEach(([side, left, color]) => {
+  [['h', 60, team.h], ['a', 560, team.a]].forEach(([side, left, color]) => {
     const right = left + 460, rows = riderTotals(m, side), best = Math.max(...rows.map((r) => r.points));
-    x.fillStyle = color; x.fillRect(left, 380, 460, 6);
+    x.fillStyle = color; x.fillRect(left, 378, 460, 10);
     rows.forEach((r, i) => {
       const y = 432 + i * 82, top = r.points === best && best > 0;
       text(`${r.no}`, left, y, { size: 26, color: MUTED });
@@ -84,11 +84,15 @@ export async function drawSummary(m) {
   const leads = [...Array(15)].map((_, i) => { const q = scoreAfter(m, i + 1); return isComplete(m, i + 1) ? q.h - q.a : null; });
   const unit = 76 / Math.max(6, ...leads.map((l) => Math.abs(l || 0)));
   text('Lead after each heat', 60, 1250, { size: 28, w: 700 });
+  [[m.home, team.h, 560], [m.away, team.a, 800]].forEach(([name, color, left]) => {
+    x.fillStyle = color; x.fillRect(left, 1228, 26, 26);
+    text(name, left + 38, 1250, { size: 26, max: 180 });
+  });
   leads.forEach((l, i) => {
     const cx = 60 + span * i + span / 2;
     text(`${i + 1}`, cx, 1532, { size: 22, color: MUTED, align: 'center' });
     if (l === null) return;
-    x.fillStyle = l >= 0 ? HOME : AWAY;
+    x.fillStyle = l >= 0 ? team.h : team.a;
     if (l) x.fillRect(cx - 21, l > 0 ? base - l * unit : base, 42, Math.abs(l) * unit);
     text(`${Math.abs(l)}`, cx, l >= 0 ? base - l * unit - 8 : base - l * unit + 24, { size: 22, w: 600, align: 'center' });
   });
