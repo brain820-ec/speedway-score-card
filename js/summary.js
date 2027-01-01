@@ -85,7 +85,8 @@ export async function drawSummary(m) {
   text('* bonus point   F fell   R retired   X excluded', W / 2, 1006, { size: 22, color: MUTED, align: 'center' });
   x.translate(0, 36); // everything below sits under that key
 
-  // One bar per gate, as long as the points it scored, split into the points from 1sts, 2nds and 3rds.
+  // One bar per gate, as long as the points it scored, split into 1sts, 2nds and 3rds.
+  // The number in each block is how many of that finish there were.
   text('Points from each gate', 60, 1052, { size: 36, w: 'head' });
   const PLACES = [['1sts', '#f2b632', 3], ['2nds', '#b4bac3', 2], ['3rds', '#c9854d', 1]];
   PLACES.forEach(([name, color], k) => { const px = 560 + k * 130; x.fillStyle = color; x.fillRect(px, 1028, 26, 26); text(name, px + 36, 1050, { size: 26 }); });
@@ -95,13 +96,13 @@ export async function drawSummary(m) {
     let px = 160;
     text(`Gate ${q.gate}`, 60, y + 29, { size: 26 });
     PLACES.forEach(([, color, each], k) => {
-      const points = q.places[k] * each, w = points * perPoint;
-      if (!points) return;
+      const n = q.places[k], w = n * each * perPoint;
+      if (!n) return;
       x.fillStyle = color; x.fillRect(px, y, w - 3, 40);
-      text(`${points}`, px + (w - 3) / 2, y + 29, { size: 26, w: 600, align: 'center' });
+      text(`${n}`, px + (w - 3) / 2, y + 29, { size: 26, w: 600, align: 'center' });
       px += w;
     });
-    text(`${q.points}`, 1020, y + 32, { size: 40, w: 'head', align: 'right' });
+    text(`${q.points} pts`, 1020, y + 32, { size: 36, w: 'head', align: 'right' });
   });
 
   // Lead after each heat: bars up for home, down for away.
