@@ -85,26 +85,23 @@ export async function drawSummary(m) {
   text('* bonus point   F fell   R retired   X excluded', W / 2, 1006, { size: 22, color: MUTED, align: 'center' });
   x.translate(0, 36); // everything below sits under that key
 
-  // One strip per gate, with a block for each place. Medal colours, so most people need no key.
-  text('Finishes from each gate', 60, 1052, { size: 36, w: 'head' });
-  const PLACES = [['1st', '#f2b632'], ['2nd', '#b4bac3'], ['3rd', '#c9854d'], ['4th', '#e6e7ea'], ['Out', '#ffffff']];
-  const block = (px, py, w, h, k) => {
-    x.fillStyle = PLACES[k][1]; x.fillRect(px, py, w, h);
-    if (k === 4) { x.strokeStyle = '#8a8a8a'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(px + 1, py + 1, w - 2, h - 2); x.setLineDash([]); }
-  };
-  PLACES.forEach(([name], k) => { const px = 560 + k * 96; block(px, 1028, 26, 26, k); text(name, px + 34, 1050, { size: 24 }); });
-  const gates = gateStats(m), unit1 = 710 / Math.max(1, ...gates.map((q) => q.rides));
+  // One bar per gate, as long as the points it scored, split into the points from 1sts, 2nds and 3rds.
+  text('Points from each gate', 60, 1052, { size: 36, w: 'head' });
+  const PLACES = [['1sts', '#f2b632', 3], ['2nds', '#b4bac3', 2], ['3rds', '#c9854d', 1]];
+  PLACES.forEach(([name, color], k) => { const px = 560 + k * 130; x.fillStyle = color; x.fillRect(px, 1028, 26, 26); text(name, px + 36, 1050, { size: 26 }); });
+  const gates = gateStats(m), perPoint = 740 / Math.max(1, ...gates.map((q) => q.points));
   gates.forEach((q, i) => {
     const y = 1076 + i * 50;
     let px = 160;
     text(`Gate ${q.gate}`, 60, y + 29, { size: 26 });
-    [...q.places, q.rides - q.places.reduce((t, n) => t + n, 0)].forEach((n, k) => {
-      if (!n) return;
-      block(px, y, unit1 * n - 3, 40, k);
-      text(`${n}`, px + (unit1 * n - 3) / 2, y + 29, { size: 26, w: 600, align: 'center' });
-      px += unit1 * n;
+    PLACES.forEach(([, color, each], k) => {
+      const points = q.places[k] * each, w = points * perPoint;
+      if (!points) return;
+      x.fillStyle = color; x.fillRect(px, y, w - 3, 40);
+      text(`${points}`, px + (w - 3) / 2, y + 29, { size: 26, w: 600, align: 'center' });
+      px += w;
     });
-    text(`${q.points} pts`, 1020, y + 32, { size: 36, w: 'head', align: 'right' });
+    text(`${q.points}`, 1020, y + 32, { size: 40, w: 'head', align: 'right' });
   });
 
   // Lead after each heat: bars up for home, down for away.

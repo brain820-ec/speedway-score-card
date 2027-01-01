@@ -44,6 +44,7 @@ test('Leicester 50 Belle Vue 40, 6 April 2026, with a tactical substitute', () =
   assert.equal(g.reduce((t, x) => t + x.points, 0), 90);
   assert.deepEqual(g.map((x) => x.rides), [15, 15, 15, 15]);
   assert.equal(g.reduce((t, x) => t + x.places[0], 0), 15);
+  for (const x of g) assert.equal(x.places[0] * 3 + x.places[1] * 2 + x.places[2], x.points); // the summary picture relies on this
   assert.deepEqual(R.warnings(m, 12), []);
   assert.deepEqual(R.starters(m, 1).map((r) => r.gate), [4, 2, 3, 1]);
   assert.deepEqual(R.starters(m, 14).map((r) => r.gate), [4, 2, 1, 3]);
