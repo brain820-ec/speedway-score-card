@@ -1,0 +1,57 @@
+# Green sheet issue 23, 2 October 2026
+# Edit this file to update the line-ups for everyone.
+# One team at a time: the team name, then riders 1 to 6, then RS (rising star).
+
+Belle Vue
+1 Brady Kurtz 9.22
+2 Jason Doyle 8.62
+3 Zach Cook 7.35
+4 Norick Blodorn 6.02
+5 Peter Kildemand 5.51
+6 Tate Zischke 5.47
+RS William Cairns 3.77
+
+Ipswich
+1 Tobiasz Musielak 8.08
+2 Danny King 7.35
+3 Richard Lawson 6.80
+4 Tom Brennan 5.91
+5 Scott Nicholls 5.79
+6 Kevin Juhl Pedersen 3.00
+RS Jason Edwards 4.00
+
+King's Lynn
+1 Max Fricke 8.24
+2 Jan Kvech 6.76
+3 Ben Cook 6.62
+4 Chris Harris 6.54
+5 Cooper Rushen 4.86
+6 Jordan Jenkins 4.11
+RS Jody Scott 3.08
+
+Leicester
+1 Ryan Douglas 9.08
+2 Dan Thompson 6.14
+3 Sam Masters 5.96
+4 Nick Morris 5.67
+5 Drew Kemp 5.05
+6 Kyle Howarth 4.75
+RS Joe Thompson 4.71
+
+Northampton
+1 Niels-Kristian Iversen 7.11
+2 Jaimon Lidsey 6.34
+3 Adam Ellis 6.13
+4 Kye Thomson 6.13
+5 Nicolai Klindt 5.76
+6 Mitch McDiarmid 3.44
+RS Luke Harrison 3.00
+
+Sheffield
+1 Jack Holder 8.75
+2 Josh Pickering 8.16
+3 Chris Holder 7.25
+4 Leon Flint 6.09
+5 Anders Rowe 6.07
+6 Jye Etheridge 3.84
+RS Luke Killeen 3.67
