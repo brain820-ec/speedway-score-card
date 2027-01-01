@@ -36,7 +36,7 @@ const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
 const logo = (t) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="">` : ''; };
 const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
-const APP_VERSION = '1.2.0'; // shown on the new meeting screen and in the menu
+const APP_VERSION = '1.3.0'; // shown on the new meeting screen and in the menu
 const versionLine = `<p class="small muted version">Version ${APP_VERSION}</p>`;
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
@@ -66,7 +66,7 @@ function setupView() {
   const names = Object.keys(teams()), d = draft, list = d.riders[setupSide];
   const pick = (side, label, v) => `<label>${label}<select data-change="team" data-side="${side}"${editing ? ' disabled' : ''}>${[...new Set([...names, v])].map((t) => opt(t, t, t === v)).join('')}</select></label>`;
   return `<main style="padding-top: calc(18px + env(safe-area-inset-top))">
-<div class="source"><h1>${editing ? 'Edit meeting' : 'New meeting'}</h1>${editing ? '' : menuButton}</div>
+<div class="source">${editing ? '' : '<img class="app-logo" src="icons/logo-192.png" alt="Speedway score card">'}<h1>${editing ? 'Edit meeting' : 'New meeting'}</h1>${editing ? '' : menuButton}</div>
 <div class="two">${pick('h', 'Home', d.home)}${pick('a', 'Away', d.away)}</div>
 <label>Date<input type="date" data-change="date" value="${esc(d.date)}"></label>
 ${d.home === d.away ? warnBox(['Choose two different teams.']) : ''}
