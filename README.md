@@ -1,4 +1,4 @@
-# Speedway score card
+# Speedway scorecard
 
 A phone web app for scoring British Premiership speedway meetings. It works offline once it has been opened with a signal.
 

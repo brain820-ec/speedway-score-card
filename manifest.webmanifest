@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Speedway score card",
-  "short_name": "Score card",
+  "name": "Speedway scorecard",
+  "short_name": "Scorecard",
   "description": "Score a British Premiership speedway meeting on your phone.",
   "start_url": "./",
   "scope": "./",

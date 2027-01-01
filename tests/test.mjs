@@ -6,7 +6,7 @@ import * as L from '../js/lineups.js';
 import { teamColours } from '../js/teamlook.js';
 
 const names = (s) => s.split(',').map((name) => ({ name, avg: null }));
-// Each heat: points for home slot 0, 1 and away slot 2, 3, read from the referee score cards.
+// Each heat: points for home slot 0, 1 and away slot 2, 3, read from the referee scorecards.
 const NOR = ['0123', '2301', '1023', '1230', '2310', '0231', '0123', '2130', '3120', '3021', '0123', '2130', '1203', '3021', '3021'];
 const LEI = ['F123', '23F1', '2130', '1230', '3201', '2130', '2130', '3120', '2130', '3210', '3210', '1032', '1203', '2130', '2103'];
 function play(m, cards) {
@@ -42,7 +42,7 @@ test('Leicester 50 Belle Vue 40, 6 April 2026, with a tactical substitute', () =
   m.heats[15].order = []; assert.equal(R.riderTotals(m, 'a')[4].max, ''); // not until the meeting is over
   play(m, LEI);
   m.leg1 = { h: 33, a: 57 }; // Belle Vue won the first leg 57-33
-  assert.deepEqual(R.aggregate(m), { h: 83, a: 97 }); // as printed on the referee's score card
+  assert.deepEqual(R.aggregate(m), { h: 83, a: 97 }); // as printed on the referee's scorecard
   const g = R.gateStats(m);
   assert.equal(g.reduce((t, x) => t + x.points, 0), 90);
   assert.deepEqual(g.map((x) => x.rides), [15, 15, 15, 15]);

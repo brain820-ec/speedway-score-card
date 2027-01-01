@@ -2,7 +2,7 @@
 // Slots: 0 and 1 are the home riders (red, blue), 2 and 3 the away riders (white, yellow).
 
 // Programme numbers and gates when the home team has gates 1 and 3 in heat 1.
-// Taken from the official referee score cards. If home has 2 and 4, every gate flips.
+// Taken from the official referee scorecards. If home has 2 and 4, every gate flips.
 const TABLE = {
   1: [[1, 2, 1, 2], [3, 1, 4, 2]],
   2: [[6, 7, 6, 7], [2, 4, 1, 3]],

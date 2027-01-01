@@ -36,7 +36,7 @@ const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
 const logo = (t) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="">` : ''; };
 const menuButton = '<button type="button" class="menu" data-act="menu" aria-haspopup="dialog">Menu</button>';
-const APP_VERSION = '1.3.0'; // shown on the new meeting screen and in the menu
+const APP_VERSION = '1.3.1'; // shown on the new meeting screen and in the menu
 const versionLine = `<p class="small muted version">Version ${APP_VERSION}</p>`;
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
@@ -66,7 +66,7 @@ function setupView() {
   const names = Object.keys(teams()), d = draft, list = d.riders[setupSide];
   const pick = (side, label, v) => `<label>${label}<select data-change="team" data-side="${side}"${editing ? ' disabled' : ''}>${[...new Set([...names, v])].map((t) => opt(t, t, t === v)).join('')}</select></label>`;
   return `<main style="padding-top: calc(18px + env(safe-area-inset-top))">
-<div class="source">${editing ? '' : '<img class="app-logo" src="icons/logo-192.png" alt="Speedway score card">'}<h1>${editing ? 'Edit meeting' : 'New meeting'}</h1>${editing ? '' : menuButton}</div>
+<div class="source">${editing ? '' : '<img class="app-logo" src="icons/logo-192.png" alt="Speedway scorecard">'}<h1>${editing ? 'Edit meeting' : 'New meeting'}</h1>${editing ? '' : menuButton}</div>
 <div class="two">${pick('h', 'Home', d.home)}${pick('a', 'Away', d.away)}</div>
 <label>Date<input type="date" data-change="date" value="${esc(d.date)}"></label>
 ${d.home === d.away ? warnBox(['Choose two different teams.']) : ''}
@@ -148,7 +148,7 @@ function score(n, d) {
   let next = '';
   if (n < 15) next = `<button type="button" class="btn main" data-act="go" data-v="${n + 1}"${done ? '' : ' disabled'}>Go to heat ${n + 1}</button>`;
   else {
-    next = `<button type="button" class="btn main" data-act="tab" data-v="card"${done ? '' : ' disabled'}>See the score card</button>`;
+    next = `<button type="button" class="btn main" data-act="tab" data-v="card"${done ? '' : ' disabled'}>See the scorecard</button>`;
     if (n === 15 && done && !meeting.heats[R.SUPER]) {
       const g = R.aggregate(meeting), level = g && g.h === g.a;
       next += `<button type="button" class="btn" data-act="addSuper">Add a Super Heat</button><p class="small muted">${level ? 'The aggregate is level, so a Super Heat is needed.' : g ? 'Not needed. The aggregate is not level.' : 'Only needed if the aggregate scores are level.'}</p>`;
@@ -183,7 +183,7 @@ ${warnBox(R.warnings(trial, n))}
 ${cur.sub ? `<button type="button" class="btn" data-act="unswap" data-slot="${st.slot}">Put ${esc(rider(cur.side, cur.programmed).name)} back</button>` : ''}`,
   pool.length ? 'Make the swap' : null, () => editHeat((x) => { x.subs[st.slot] = { no: st.no, type: st.type }; }));
 }
-/* ---------- Score card ---------- */
+/* ---------- Scorecard ---------- */
 const last = (s) => { const p = s.split(' '); return p.length > 1 ? p.slice(1).join(' ') : s; };
 // Surname, with a first initial when two riders in the team share it.
 const shortName = (side, no) => {
@@ -198,7 +198,7 @@ function cardView() {
     const n = i + 1, r = R.heatResult(m, n), t = R.scoreAfter(m, n), ok = R.isReady(m, n);
     return `<tr><th scope="row">${n === 16 ? 'SH' : n}</th><td>${ok ? cell(r.riders, 'h') : ''}</td><td>${ok ? cell(r.riders, 'a') : ''}</td><td class="num"><b>${R.isComplete(m, n) ? (n === 16 ? `${r.h}–${r.a}` : `${t.h}–${t.a}`) : ''}</b></td></tr>`;
   }).join('');
-  return header('Score card', '') + `<main>
+  return header('Scorecard', '') + `<main>
 <p><b>${esc(resultLine(m))}</b></p>
 <button type="button" class="btn main" data-act="summary">Meeting summary picture</button>
 ${table('h', m.home, s.h)}${table('a', m.away, s.a)}
@@ -302,7 +302,7 @@ const acts = {
   },
   cancelEdit: () => { editing = false; draft = null; render(true); },
   edit: () => { closeSheet(); editing = true; setupSide = 'h'; draft = structuredClone({ home: meeting.home, away: meeting.away, riders: meeting.riders, homeGates: meeting.homeGates, date: meeting.date, leg1: meeting.leg1 || null }); render(true); },
-  new: () => openSheet('<h2>Start a new meeting?</h2><p>This clears the current score card. Save the summary picture first if you want to keep it.</p>', 'Clear and start new', () => {
+  new: () => openSheet('<h2>Start a new meeting?</h2><p>This clears the current scorecard. Save the summary picture first if you want to keep it.</p>', 'Clear and start new', () => {
     meeting = null; undo = []; draft = null; save('meeting', null); view = 'heats'; render(true);
   }),
   go: (b) => { meeting.cur = +b.v; save('meeting', meeting); render(true); },
@@ -377,7 +377,7 @@ function render(top) {
   const y = scrollY, sx = $('.strip')?.scrollLeft;
   $('#app').innerHTML = lineups ? teamsView() : !meeting || editing ? setupView() : view === 'card' ? cardView() : heatsView();
   $('#nav').hidden = !meeting || editing || lineups;
-  $('#nav').innerHTML = [['heats', 'Heats'], ['card', 'Score card']]
+  $('#nav').innerHTML = [['heats', 'Heats'], ['card', 'Scorecard']]
     .map(([v, t]) => `<button type="button" data-act="tab" data-v="${v}" aria-current="${v === view}">${t}</button>`).join('');
   scrollTo(0, top ? 0 : y);
   const strip = $('.strip');

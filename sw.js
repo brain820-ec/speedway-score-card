@@ -1,6 +1,6 @@
 // Keeps the whole app on the phone so it opens with no signal.
 // VERSION is worked out from the app files. Run "node tests/version.mjs --write" after changing any of them.
-const VERSION = 'a77e37db62';
+const VERSION = '6f126524b2';
 const PREFIX = 'speedway-score-card-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/rules.js', 'js/lineups.js', 'js/summary.js', 'js/teamlook.js', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-ext-400-normal.woff2', 'fonts/barlow-latin-ext-600-normal.woff2', 'fonts/barlow-condensed-latin-800-italic.woff2', 'fonts/barlow-condensed-latin-ext-800-italic.woff2', 'icons/logo-180.png', 'icons/logo-192.png', 'icons/logo-512.png', 'icons/logo-maskable-512.png', 'logos/belle-vue.png', 'logos/ipswich.png', 'logos/kings-lynn.png', 'logos/leicester.png', 'logos/northampton.png', 'logos/sheffield.png', 'teams.txt'];
 
