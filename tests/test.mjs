@@ -36,6 +36,13 @@ test('Leicester 50 Belle Vue 40, 6 April 2026, with a tactical substitute', () =
   play(m, LEI);
   assert.deepEqual(R.scoreAfter(m), { h: 50, a: 40 });
   assert.equal(line(m, 'h'), '6+1 7+2 8 8+3 9+2 6+4 6');
+  assert.equal(R.aggregate(m), null);
+  m.leg1 = { h: 33, a: 57 }; // Belle Vue won the first leg 57-33
+  assert.deepEqual(R.aggregate(m), { h: 83, a: 97 }); // as printed on the referee's score card
+  const g = R.gateStats(m);
+  assert.equal(g.reduce((t, x) => t + x.points, 0), 90);
+  assert.deepEqual(g.map((x) => x.rides), [15, 15, 15, 15]);
+  assert.equal(g.reduce((t, x) => t + x.places[0], 0), 15);
   assert.deepEqual(R.warnings(m, 12), []);
   assert.deepEqual(R.starters(m, 1).map((r) => r.gate), [4, 2, 3, 1]);
   assert.deepEqual(R.starters(m, 14).map((r) => r.gate), [4, 2, 1, 3]);

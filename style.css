@@ -1,6 +1,6 @@
 :root {
   --ink: #1b1d21; --muted: #5b616b; --line: #d9dce1; --edge: #aab0ba; --bg: #f4f5f7; --card: #fff;
-  --main: #1f4fa3; --warn-bg: #fff4d6; --warn-ink: #6b4a00;
+  --main: #1f4fa3; --home: #e1eafa; --away: #fde9d3; --warn-bg: #fff4d6; --warn-ink: #6b4a00;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -28,7 +28,13 @@ textarea { padding: 10px 12px; resize: vertical; }
 .top h1 { font-size: 21px; }
 .score { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; font-size: 15px; }
 .score b { font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.score span:last-child { text-align: right; }
+.score > div { text-align: center; } .score > div span { display: block; }
+.team { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; padding: 4px 6px; border-radius: 10px; font-weight: 600; text-align: center; }
+.team.h, .pick.h { background: var(--home); } .team.a, .pick.a { background: var(--away); }
+table.h thead th { background: var(--home); color: var(--ink); } table.a thead th { background: var(--away); color: var(--ink); }
+.logo { object-fit: contain; vertical-align: middle; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.so-far { display: block; margin-top: 2px; font-size: 15px; font-variant-numeric: tabular-nums; } .so-far i { font-style: normal; margin-right: 9px; }
 .strip { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 0; scrollbar-width: none; }
 .strip button { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card); font-weight: 600; }
 .strip button.done { background: #dfe7f5; border-color: #b6c6e6; }
@@ -55,7 +61,7 @@ th, td { padding: 7px 6px; text-align: left; vertical-align: top; } th:first-chi
 thead th { font-size: 13px; color: var(--muted); } tbody th { font-weight: 500; }
 tbody td, tbody th { border-top: 1px solid var(--line); } tfoot td, tfoot th { border-top: 1px solid var(--edge); font-weight: 700; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.heats { table-layout: fixed; font-size: 14px; }
+.heats { table-layout: fixed; font-size: 14px; } .heats th, .heats td { padding-inline: 4px; }
 .heats div { display: flex; justify-content: space-between; gap: 4px; } .heats div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marks { color: var(--muted); font-size: 14px; letter-spacing: .5px; }
 #nav { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding-bottom: env(safe-area-inset-bottom); z-index: 3; }

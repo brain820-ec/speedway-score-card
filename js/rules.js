@@ -31,8 +31,8 @@ export const SUBS = {
 export const sideOf = (slot) => (slot < 2 ? 'h' : 'a');
 export const other = (side) => (side === 'h' ? 'a' : 'h');
 
-export function newMeeting({ home, away, riders, homeGates, date }) {
-  return { v: 1, home, away, riders, homeGates, date, heats: {}, cur: 1 };
+export function newMeeting({ home, away, riders, homeGates, date, leg1 }) {
+  return { v: 1, home, away, riders, homeGates, date, leg1: leg1 || null, heats: {}, cur: 1 };
 }
 
 export const heatData = (m, n) =>
@@ -99,6 +99,28 @@ export function riderTotals(m, side) {
       points: rides.reduce((t, r) => t + r.points, 0), bonus: rides.reduce((t, r) => t + r.bonus, 0),
     };
   });
+}
+
+// Both legs added together, or null when there is no first leg score. leg1 is kept as this
+// meeting's home and away teams, whichever of them was at home in the first leg.
+export function aggregate(m, upTo = 15) {
+  if (m.leg1?.h == null || m.leg1?.a == null) return null;
+  const s = scoreAfter(m, upTo);
+  return { h: s.h + m.leg1.h, a: s.a + m.leg1.a };
+}
+
+// How each starting gate has done in heats 1 to 15.
+export function gateStats(m) {
+  const g = [1, 2, 3, 4].map((gate) => ({ gate, rides: 0, places: [0, 0, 0, 0], points: 0 }));
+  for (let n = 1; n <= 15; n++) {
+    if (!isComplete(m, n)) continue;
+    for (const r of heatResult(m, n).riders) {
+      const x = g[r.gate - 1];
+      x.rides++; x.points += r.points;
+      if (r.pos >= 0) x.places[r.pos]++;
+    }
+  }
+  return g;
 }
 
 // Rides a rider is down for in heats 1 to 15, whether or not they have happened yet.

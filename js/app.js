@@ -1,6 +1,7 @@
 import * as R from './rules.js';
 import { parseLineups, sourceLabel, mergeLineups, previewPaste, toText } from './lineups.js';
 import { drawSummary, resultLine } from './summary.js';
+import { logoFor } from './logos.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -33,6 +34,7 @@ const rider = (side, no) => meeting.riders[side][no - 1];
 const heatName = (n) => (n === R.SUPER ? 'Super Heat' : `Heat ${n}`);
 const seg = (act, opts, on) => `<div class="two">${opts.map(([v, t]) => `<button type="button" class="btn" data-act="${act}" data-v="${v}" aria-pressed="${v === on}">${esc(t)}</button>`).join('')}</div>`;
 const warnBox = (w) => (w.length ? `<div class="warn" role="status">${w.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '');
+const logo = (t, px) => { const f = logoFor(t); return f ? `<img class="logo" src="${f}" alt="" width="${px}" height="${px}">` : ''; };
 const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
 
 /* ---------- Set up a meeting ---------- */
@@ -43,7 +45,7 @@ function teamRiders(name) {
 function freshDraft() {
   const t = Object.keys(teams());
   if (t.length < 2) return null;
-  return { home: t[0], away: t[1], riders: { h: teamRiders(t[0]), a: teamRiders(t[1]) }, homeGates: null, date: today() };
+  return { home: t[0], away: t[1], riders: { h: teamRiders(t[0]), a: teamRiders(t[1]) }, homeGates: null, date: today(), leg1: null };
 }
 function setupWarnings(d) {
   return ['h', 'a'].flatMap((s) => {
@@ -64,16 +66,23 @@ function setupView() {
 <div class="two">${pick('h', 'Home', d.home)}${pick('a', 'Away', d.away)}</div>
 <label>Date<input type="date" data-change="date" value="${esc(d.date)}"></label>
 ${d.home === d.away ? warnBox(['Choose two different teams.']) : ''}
+${legView(d)}
 <h2>Riders</h2>
 ${seg('side', [['h', d.home], ['a', d.away]], setupSide)}
 <ol class="list">${list.map((r, i) => `<li><span class="no">${i + 1}</span><span class="grow">${esc(r.name)}${r.rs ? ' <span class="muted small">rising star</span>' : ''}${r.team !== (setupSide === 'h' ? d.home : d.away) ? ' <span class="muted small">guest</span>' : ''}</span><span class="small muted">${avg(r.avg)}</span><button type="button" class="link" data-act="rider" data-i="${i}" aria-label="Change number ${i + 1}, ${esc(r.name)}">Change</button></li>`).join('')}</ol>
 ${warnBox(setupWarnings(d))}
 <section class="stack"><h2>Home gates in heat 1</h2>${seg('h1gates', [['13', '1 and 3'], ['24', '2 and 4']], d.homeGates)}
 <p class="small muted">This sets every gate for heats 1 to 14. Heat 15 is chosen later.</p></section>
-<button type="button" class="btn main" data-act="start"${d.homeGates && d.home !== d.away ? '' : ' disabled'}>${editing ? 'Save changes' : 'Start meeting'}</button>
+<button type="button" class="btn main" data-act="start"${canStart(d) ? '' : ' disabled'}>${editing ? 'Save changes' : 'Start meeting'}</button>
 ${editing ? '<button type="button" class="btn" data-act="cancelEdit">Cancel</button>' : ''}
 </main>`;
 }
+function legView(d) {
+  const box = (s, t) => `<label>${esc(t)}<input inputmode="numeric" maxlength="2" data-input="leg" data-side="${s}" value="${d.leg1?.[s] ?? ''}"></label>`;
+  return `<section class="stack"><h2>Is this the second leg?</h2>${seg('leg', [['n', 'No'], ['y', 'Yes']], d.leg1 ? 'y' : 'n')}
+${d.leg1 ? `<p class="small muted">First leg score</p><div class="two">${box('h', d.home)}${box('a', d.away)}</div><p class="small muted">Enter both scores to track the aggregate.</p>` : ''}</section>`;
+}
+const canStart = (d) => d.homeGates && d.home !== d.away && (!d.leg1 || (d.leg1.h != null && d.leg1.a != null));
 function riderSheet(i) {
   const own = setupSide === 'h' ? draft.home : draft.away, now = draft.riders[setupSide];
   const others = Object.keys(teams()).filter((t) => t !== own);
@@ -95,9 +104,9 @@ const saveDraft = () => { if (!editing) save('draft', draft); render(); };
 
 /* ---------- Heats ---------- */
 function header(title, sub) {
-  const s = R.scoreAfter(meeting);
+  const s = R.scoreAfter(meeting), g = R.aggregate(meeting);
   return `<header class="top"><div class="row"><h1>${title}</h1><span class="small muted">${esc(sub)}</span></div>
-<div class="score"><span>${esc(meeting.home)}</span><b aria-label="${s.h} to ${s.a}">${s.h} – ${s.a}</b><span>${esc(meeting.away)}</span></div></header>`;
+<div class="score"><span class="team h">${logo(meeting.home, 36)}${esc(meeting.home)}</span><div><b aria-label="${s.h} to ${s.a}">${s.h} – ${s.a}</b>${g ? `<span class="small muted">Aggregate ${g.h} – ${g.a}</span>` : ''}</div><span class="team a">${logo(meeting.away, 36)}${esc(meeting.away)}</span></div></header>`;
 }
 function heatsView() {
   const m = meeting, n = m.cur, d = R.heatData(m, n), last = m.heats[R.SUPER] ? R.SUPER : 15;
@@ -124,9 +133,10 @@ function score(n, d) {
   const rows = res.map((r) => {
     const set = r.pos >= 0 || r.out, p = rider(r.side, r.no);
     const note = r.sub ? `${R.SUBS[r.sub]} for ${rider(r.side, r.programmed).name}` : '';
-    return `<div class="rider"><button type="button" class="pick${set ? ' set' : ''}" data-act="finish" data-slot="${r.slot}">
+    const before = R.riderTotals(meeting, r.side)[r.no - 1].rides.filter((q) => q.heat < n), pts = before.reduce((t, q) => t + q.points, 0);
+    return `<div class="rider"><button type="button" class="pick ${r.side}${set ? ' set' : ''}" data-act="finish" data-slot="${r.slot}">
 <span class="gate">Gate ${r.gate}<span class="hel s${r.slot}">${COLOURS[r.slot]}</span></span>
-<span class="who"><b>${esc(p.name)}</b><span class="small muted">${r.no} ${esc(teamName(r.side))}${note ? `<br>${esc(note)}` : ''}</span></span>
+<span class="who"><b>${esc(p.name)}</b><span class="sr">${esc(teamName(r.side))}</span><span class="so-far">${before.length ? `${before.map((q) => `<i>${q.mark}</i>`).join('')}<span class="sr">so far,</span> = ${pts}` : 'No rides yet'}</span>${note ? `<span class="small">${esc(note)}</span>` : ''}</span>
 <span class="res"><b>${r.out ? r.out : r.pos >= 0 ? PLACE[r.pos] : 'Tap'}</b><span class="small muted">${r.out ? R.OUT[r.out] : r.pos >= 0 ? `${r.points}${r.bonus ? '+1' : ''} pts` : ''}</span></span></button>
 <button type="button" class="out" data-act="out" data-slot="${r.slot}" aria-label="${r.out ? 'Put back' : 'Out:'} ${esc(p.name)}">${r.out ? 'Undo' : 'Out'}</button></div>`;
   }).join('');
@@ -134,7 +144,10 @@ function score(n, d) {
   if (n < 15) next = `<button type="button" class="btn main" data-act="go" data-v="${n + 1}"${done ? '' : ' disabled'}>Go to heat ${n + 1}</button>`;
   else {
     next = `<button type="button" class="btn main" data-act="tab" data-v="card"${done ? '' : ' disabled'}>See the score card</button>`;
-    if (n === 15 && done && !meeting.heats[R.SUPER]) next += '<button type="button" class="btn" data-act="addSuper">Add a Super Heat</button><p class="small muted">Only needed if the aggregate scores are level.</p>';
+    if (n === 15 && done && !meeting.heats[R.SUPER]) {
+      const g = R.aggregate(meeting), level = g && g.h === g.a;
+      next += `<button type="button" class="btn" data-act="addSuper">Add a Super Heat</button><p class="small muted">${level ? 'The aggregate is level, so a Super Heat is needed.' : g ? 'Not needed. The aggregate is not level.' : 'Only needed if the aggregate scores are level.'}</p>`;
+    }
   }
   return `<p class="muted">${done ? 'Heat complete.' : 'Tap riders in the order they finish.'}</p>
 <div class="stack">${rows}</div>${warnBox(R.warnings(meeting, n))}
@@ -174,18 +187,20 @@ const shortName = (side, no) => {
 };
 function cardView() {
   const m = meeting, s = R.scoreAfter(m);
-  const table = (side, name, total) => `<table><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b></td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
+  const table = (side, name, total) => `<table class="${side}"><thead><tr><th scope="col">${esc(name)}</th><th scope="col" class="num">Points</th></tr></thead><tbody>${R.riderTotals(m, side).map((r) => `<tr><th scope="row">${r.no} ${esc(r.name)}<div class="marks">${r.rides.map((q) => q.mark).join('&ensp;') || '&nbsp;'}</div></th><td class="num"><b>${r.points}${r.bonus ? `+${r.bonus}` : ''}</b></td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td class="num">${total}</td></tr></tfoot></table>`;
   const cell = (rs, side) => rs.filter((r) => r.side === side).map((r) => `<div><span>${r.gate} ${r.no ? esc(shortName(side, r.no)) : ''}${r.sub ? ` (${r.sub})` : ''}</span><b>${R.mark(r)}</b></div>`).join('');
   const rows = [...Array(m.heats[R.SUPER] ? 16 : 15)].map((_, i) => {
     const n = i + 1, r = R.heatResult(m, n), t = R.scoreAfter(m, n), ok = R.isReady(m, n);
     return `<tr><th scope="row">${n === 16 ? 'SH' : n}</th><td>${ok ? cell(r.riders, 'h') : ''}</td><td>${ok ? cell(r.riders, 'a') : ''}</td><td class="num"><b>${R.isComplete(m, n) ? (n === 16 ? `${r.h}–${r.a}` : `${t.h}–${t.a}`) : ''}</b></td></tr>`;
   }).join('');
-  return header('Score card', resultLine(m)) + `<main>
+  return header('Score card', '') + `<main>
+<p><b>${esc(resultLine(m))}</b></p>
 <button type="button" class="btn main" data-act="summary">Meeting summary picture</button>
 ${table('h', m.home, s.h)}${table('a', m.away, s.a)}
+<table class="gates"><thead><tr><th scope="col">Gate</th>${['1st', '2nd', '3rd', '4th', 'Out', 'Points'].map((t) => `<th scope="col" class="num">${t}</th>`).join('')}</tr></thead><tbody>${R.gateStats(m).map((g) => `<tr><th scope="row">${g.gate}</th>${g.places.map((p) => `<td class="num">${p}</td>`).join('')}<td class="num">${g.rides - g.places.reduce((t, p) => t + p, 0)}</td><td class="num"><b>${g.points}</b></td></tr>`).join('')}</tbody></table>
 <table class="heats"><thead><tr><th scope="col" style="width:12%">Heat</th><th scope="col" style="width:35%">Gate, home</th><th scope="col" style="width:35%">Gate, away</th><th scope="col" class="num" style="width:18%">Score</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="small muted">* bonus point. F fell, R retired, X excluded. ${Object.entries(R.SUBS).map(([k, t]) => `${k} ${t.toLowerCase()}`).join(', ')}.</p>
-<div class="two"><button type="button" class="btn" data-act="edit">Edit riders</button><button type="button" class="btn" data-act="new">New meeting</button></div></main>`;
+<div class="two"><button type="button" class="btn" data-act="edit">Edit meeting</button><button type="button" class="btn" data-act="new">New meeting</button></div></main>`;
 }
 async function summarySheet() {
   const blob = await drawSummary(meeting), url = URL.createObjectURL(blob), s = R.scoreAfter(meeting);
@@ -218,7 +233,7 @@ function teamsView() {
 <p class="small muted">Paste one team, several, or just the riders who changed. Anything you leave out stays as it is. Works with no signal, and only changes this phone.</p>
 <div id="pasteResult" class="stack">${pasteResult()}</div>
 <h2>Current line-ups</h2>
-${Object.entries(t).map(([name, { riders, local: l }]) => `<details><summary>${esc(name)}${l ? ' <span class="small muted">changed on this phone</span>' : ''}</summary><ol class="list">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<li><span class="no">${n}</span><span class="grow">${esc(riders[n].name)}${riders[n].rs ? ' <span class="muted small">rising star</span>' : ''}</span><span class="small muted" style="padding-right:12px">${avg(riders[n].avg)}</span></li>`).join('')}</ol>${l ? `<button type="button" class="link" data-act="resetTeam" data-v="${esc(name)}">Go back to the shared version</button>` : ''}</details>`).join('')}
+${Object.entries(t).map(([name, { riders, local: l }]) => `<details><summary>${logo(name, 28)} ${esc(name)}${l ? ' <span class="small muted">changed on this phone</span>' : ''}</summary><ol class="list">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<li><span class="no">${n}</span><span class="grow">${esc(riders[n].name)}${riders[n].rs ? ' <span class="muted small">rising star</span>' : ''}</span><span class="small muted" style="padding-right:12px">${avg(riders[n].avg)}</span></li>`).join('')}</ol>${l ? `<button type="button" class="link" data-act="resetTeam" data-v="${esc(name)}">Go back to the shared version</button>` : ''}</details>`).join('')}
 <button type="button" class="btn" data-act="copy">Copy line-ups to share</button>
 <p class="small muted">A new line-up is used the next time you set up a meeting. It never changes one you have started.</p></main>`;
 }
@@ -261,14 +276,15 @@ const acts = {
   tab: (b) => { if (editing && b.v !== 'heats') { editing = false; draft = load('draft', null); } view = b.v; render(true); },
   side: (b) => { setupSide = b.v; render(); },
   rider: (b) => riderSheet(+b.i),
+  leg: (b) => { draft.leg1 = b.v === 'y' ? draft.leg1 || { h: null, a: null } : null; saveDraft(); },
   h1gates: (b) => { draft.homeGates = b.v; saveDraft(); },
   start: () => {
     const d = draft;
-    if (editing) { editing = false; draft = null; view = 'card'; change((m) => { m.riders = d.riders; m.homeGates = d.homeGates; m.date = d.date; }); return; }
+    if (editing) { editing = false; draft = null; view = 'card'; change((m) => { m.riders = d.riders; m.homeGates = d.homeGates; m.date = d.date; m.leg1 = d.leg1; }); return; }
     meeting = R.newMeeting(d); undo = []; draft = null; save('draft', null); save('meeting', meeting); view = 'heats'; render(true);
   },
   cancelEdit: () => { editing = false; draft = null; view = 'card'; render(true); },
-  edit: () => { editing = true; setupSide = 'h'; draft = structuredClone({ home: meeting.home, away: meeting.away, riders: meeting.riders, homeGates: meeting.homeGates, date: meeting.date }); view = 'heats'; render(true); },
+  edit: () => { editing = true; setupSide = 'h'; draft = structuredClone({ home: meeting.home, away: meeting.away, riders: meeting.riders, homeGates: meeting.homeGates, date: meeting.date, leg1: meeting.leg1 || null }); view = 'heats'; render(true); },
   new: () => openSheet('<h2>Start a new meeting?</h2><p>This clears the current score card. Save the summary picture first if you want to keep it.</p>', 'Clear and start new', () => {
     meeting = null; undo = []; draft = null; save('meeting', null); view = 'heats'; render(true);
   }),
@@ -311,7 +327,7 @@ function refreshDraft() {
   save('draft', draft);
 }
 const changes = {
-  team: (el) => { const s = el.dataset.side; draft[s === 'h' ? 'home' : 'away'] = el.value; draft.riders[s] = teamRiders(el.value); setupSide = s; saveDraft(); },
+  team: (el) => { const s = el.dataset.side; draft[s === 'h' ? 'home' : 'away'] = el.value; draft.riders[s] = teamRiders(el.value); if (draft.leg1) draft.leg1 = { h: null, a: null }; setupSide = s; saveDraft(); },
   date: (el) => { draft.date = el.value || today(); saveDraft(); },
   pickRider: (el) => editHeat((d) => { d.picks[el.dataset.slot] = el.value ? +el.value : null; }),
   swapSlot: (el) => swapSheet({ ...sheetState, slot: +el.value, no: null }),
@@ -320,7 +336,15 @@ const changes = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) acts[b.dataset.act](b.dataset); });
 document.addEventListener('change', (e) => { const c = e.target.dataset?.change; if (c) changes[c](e.target); });
-document.addEventListener('input', (e) => { if (e.target.id === 'paste') { paste = e.target.value; $('#pasteResult').innerHTML = pasteResult(); } });
+document.addEventListener('input', (e) => {
+  if (e.target.dataset?.input === 'leg') { // no redraw here, or the next box would lose its cursor
+    const v = e.target.value.trim();
+    draft.leg1[e.target.dataset.side] = /^\d+$/.test(v) ? +v : null;
+    if (!editing) save('draft', draft);
+    $('[data-act=start]').disabled = !canStart(draft);
+  }
+  if (e.target.id === 'paste') { paste = e.target.value; $('#pasteResult').innerHTML = pasteResult(); }
+});
 
 function render(top) {
   const y = scrollY, sx = $('.strip')?.scrollLeft;

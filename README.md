@@ -26,5 +26,6 @@ There is no build step. Run it with `python3 -m http.server` and open http://loc
 - `js/lineups.js`: reads line-ups
 - `js/app.js`: the screens
 - `js/summary.js`: the summary picture
+- `js/logos.js` and `logos/`: team logos, which belong to the clubs
 
 After changing app files, run `node tests/version.mjs --write` so phones notice the update, then `node --test tests/test.mjs`. The tests replay two real 2026 meetings.
